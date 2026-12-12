@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using System.Reflection;
 using System.Text;
 using CocktailQuest.Api.Configuration;
@@ -66,7 +67,20 @@ builder.Services.AddAuthorization();
 builder.Services.AddScoped<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
 builder.Services.AddSingleton<ITokenService, TokenService>();
 
-builder.Services.AddControllers();
+// Quiz: el umbral de aprobación sale de la sección "Quiz" de appsettings.
+// Si el valor no tiene sentido, la API no arranca (mejor enterarse al levantarla).
+builder.Services.AddOptions<QuizSettings>()
+    .Bind(builder.Configuration.GetSection(QuizSettings.SectionName))
+    .Validate(s => s.PorcentajeAprobacion is >= 1 and <= 100,
+        "'Quiz:PorcentajeAprobacion' tiene que estar entre 1 y 100.")
+    .ValidateOnStart();
+builder.Services.AddSingleton<IQuizService, QuizService>();
+
+// ---------- Controllers ----------
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+        // Los enums viajan como texto ("OpcionMultiple") en vez de número (0).
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
 // ---------- Swagger ----------
 builder.Services.AddEndpointsApiExplorer();
@@ -111,6 +125,9 @@ if (app.Environment.IsDevelopment())
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<CocktailQuestContext>();
     db.Database.Migrate();
+
+    // Carga el contenido inicial si la base está vacía (ver Data/ContentSeeder.cs).
+    await ContentSeeder.SeedAsync(db, app.Logger);
 }
 
 app.UseHttpsRedirection();
