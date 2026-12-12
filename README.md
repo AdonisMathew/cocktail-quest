@@ -31,7 +31,7 @@ Es también un proyecto de portfolio: documentado, versionado y desarrollado sig
 | ORM | Entity Framework Core |
 | Base de datos | PostgreSQL |
 | Autenticación | JWT (hash de contraseñas con `PasswordHasher` de ASP.NET Core Identity) |
-| Frontend | *(a definir)* |
+| Frontend | Flutter (app Android), ver [`docs/frontend.md`](./docs/frontend.md) |
 | Testing | xUnit |
 | Documentación API | Swagger / OpenAPI |
 | Control de versiones | Git (`main` + ramas `feature/*`) |
@@ -41,11 +41,12 @@ Es también un proyecto de portfolio: documentado, versionado y desarrollado sig
 ```
 cocktail-quest/
 ├── backend/          # API en ASP.NET Core
-├── frontend/         # Cliente web
+├── frontend/         # App móvil (Flutter)
 ├── docs/             # Documentación técnica (arquitectura, DB, decisiones)
 │   ├── api.md
 │   ├── contenido.md
 │   ├── database-design.md
+│   ├── frontend.md
 │   ├── setup-local.md
 │   └── workflow.md
 └── README.md
