@@ -1,0 +1,88 @@
+# Contenido: cómo agregar módulos, lecciones y preguntas
+
+Todo el contenido de aprendizaje (módulos, lecciones, preguntas y opciones) vive en un solo archivo:
+
+```
+backend/CocktailQuest.Api/Content/contenido.json
+```
+
+Al arrancar la API en desarrollo, `Data/ContentSeeder.cs` lee ese archivo y lo carga en la base. No hace falta escribir SQL ni crear migraciones para agregar contenido.
+
+## Forma del archivo
+
+```json
+{
+  "modulos": [
+    {
+      "nombre": "Fundamentos: el mundo de las bebidas",
+      "descripcion": "Antes de agitar una coctelera: qué hay dentro de cada botella y cómo llegó ahí.",
+      "orden": 1,
+      "lecciones": [
+        {
+          "titulo": "Fermentadas, destiladas y licores",
+          "orden": 1,
+          "xpRecompensa": 10,
+          "contenido": "## Todo empieza con la fermentación\n\nLa **fermentación alcohólica** es...",
+          "preguntas": [
+            {
+              "enunciado": "¿Qué producen las levaduras durante la fermentación alcohólica?",
+              "opciones": [
+                { "texto": "Azúcar y agua", "esCorrecta": false },
+                { "texto": "Alcohol y dióxido de carbono", "esCorrecta": true },
+                { "texto": "Alcohol y oxígeno", "esCorrecta": false },
+                { "texto": "Almidón y alcohol", "esCorrecta": false }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+Los nombres de los campos van en camelCase y coinciden con las propiedades de los modelos (`Modulo`, `Leccion`, `Pregunta`, `Opcion`). **No se ponen `id`**: los genera la base, y EF completa solo las claves foráneas (`moduloId`, `leccionId`, `preguntaId`) porque cada cosa está anidada dentro de su "padre".
+
+## Reglas de cada campo
+
+| Campo | Regla |
+|---|---|
+| `modulo.nombre` | Obligatorio, hasta 100 caracteres. |
+| `modulo.descripcion` | Hasta 500 caracteres. |
+| `modulo.orden` | Único entre todos los módulos. Define el orden en el mapa. |
+| `leccion.titulo` | Obligatorio, hasta 150 caracteres. |
+| `leccion.orden` | Único **dentro de su módulo**. |
+| `leccion.xpRecompensa` | XP que va a dar la lección (se usa en el Sprint 4). |
+| `leccion.contenido` | Obligatorio, en **Markdown**, sin límite de largo. Los saltos de línea se escriben `\n` porque es un string de JSON. |
+| `pregunta.enunciado` | Obligatorio, hasta 500 caracteres. |
+| `pregunta.tipoPregunta` | Opcional. Si no se pone, es `"OpcionMultiple"`, el único tipo por ahora. |
+| `pregunta.opciones` | **Al menos 2** opciones y **exactamente 1** con `"esCorrecta": true`. |
+| `opcion.texto` | Obligatorio, hasta 200 caracteres. |
+
+La regla de las opciones la controla el seeder **antes** de guardar nada: si una pregunta no la cumple, la API no arranca y el error dice qué pregunta es. Así nunca entra a la base un quiz imposible de aprobar.
+
+Para que un quiz se pueda aprobar con el umbral de 70 %, conviene que cada lección tenga 4 o más preguntas (con 3, un error ya deja el puntaje en 67).
+
+## Cómo agregar contenido
+
+1. Editá `contenido.json`: agregá la lección dentro de su módulo, o un módulo nuevo al final de `"modulos"`.
+2. Revisá que el JSON sea válido (VS Code marca en rojo los errores de sintaxis).
+3. Recargá la base (ver abajo) y arrancá la API con `dotnet run`.
+4. Probá con Swagger: `GET /api/modulos` tiene que mostrar la lección nueva.
+
+## ⚠️ El seeder solo carga una vez
+
+El seeder **solo actúa si la base no tiene ningún módulo**. Esto permite que corra en cada arranque sin duplicar nada, pero tiene una consecuencia: si la base ya tiene contenido, **los cambios en el JSON no se cargan solos**.
+
+Para ver los cambios en tu base local, hay que vaciarla y dejar que se vuelva a cargar. La forma más simple en desarrollo es borrar la base entera y que la API la recree al arrancar (las migraciones se aplican solas en desarrollo). `dotnet-ef` está instalado como herramienta local del repo, así que la primera vez corré `dotnet tool restore`:
+
+```bash
+dotnet tool restore            # desde la raíz del repo, solo la primera vez
+cd backend/CocktailQuest.Api
+dotnet ef database drop
+dotnet run
+```
+
+Ojo: esto borra también los usuarios, intentos y progreso de tu base local.
+
+Más adelante, cuando haya datos de usuarios reales que no se puedan borrar, vamos a necesitar otra estrategia para actualizar el contenido (por ejemplo, que el seeder compare y agregue solo lo nuevo). Queda anotado como decisión pendiente.

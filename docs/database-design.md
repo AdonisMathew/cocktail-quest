@@ -62,7 +62,7 @@ erDiagram
         int LeccionId FK
         bool Completada
         datetime FechaCompletado
-        int Puntaje
+        int MejorPuntaje
     }
 
     INTENTO_QUIZ {
@@ -70,7 +70,8 @@ erDiagram
         int UsuarioId FK
         int LeccionId FK
         datetime Fecha
-        int PuntajeTotal
+        int Puntaje
+        bool Aprobado
     }
 
     RESPUESTA_USUARIO {
@@ -119,7 +120,7 @@ Guarda XP y Nivel desnormalizados (en vez de calcularlos siempre desde Progreso)
 Una lección tiene contenido teórico (`Contenido`, texto/markdown) y un quiz asociado. Cada pregunta tiene múltiples opciones, una sola marcada como correcta (`EsCorrecta`). Esto permite preguntas de opción múltiple; si más adelante queremos otros tipos (verdadero/falso, completar), el campo `TipoPregunta` ya deja la puerta abierta.
 
 **Progreso vs Intento**
-Separamos `ProgresoLeccion` (el estado final: ¿está completada, qué puntaje sacó la última vez?) de `IntentoQuiz` (el historial de cada vez que el usuario rindió el quiz). Esto permite mostrar "mejor puntaje" y también "historial de intentos" sin duplicar lógica.
+Separamos `ProgresoLeccion` (el estado del usuario en la lección: ¿está completada y cuál es su mejor puntaje?) de `IntentoQuiz` (el historial de cada vez que el usuario rindió el quiz, con sus `RespuestaUsuario`). Esto permite mostrar "mejor puntaje" y también "historial de intentos" sin duplicar lógica. Hay un solo `ProgresoLeccion` por usuario y lección (índice único en `UsuarioId` + `LeccionId`).
 
 **Racha**
 Se recalcula en el backend cada vez que el usuario completa una lección: si `UltimaFechaActividad` fue ayer, se suma 1 a `DiasConsecutivos`; si fue hoy, no cambia; si fue antes de ayer, se resetea a 1.
@@ -127,8 +128,20 @@ Se recalcula en el backend cada vez que el usuario completa una lección: si `Ul
 **Cocktail**
 Por ahora es de solo lectura (contenido curado por nosotros), no hay relación con Usuario todavía. Se podría agregar más adelante una tabla `Favorito` (Usuario-Cocktail) si queremos que los usuarios guarden recetas favoritas.
 
+## Decisiones del Sprint 2
+
+- **`TipoPregunta` es un enum de C#**, no una tabla. En la base se guarda como texto (`"OpcionMultiple"`, con `HasConversion<string>()`), así se lee bien en la base y no se rompe si algún día se reordena el enum. En el JSON de la API también viaja como texto. Por ahora el único valor es `OpcionMultiple`.
+- **El progreso guarda el mejor puntaje, no el último.** `ProgresoLeccion.MejorPuntaje` se queda con el más alto de todos los intentos: si el usuario vuelve a rendir y le va peor, no pierde lo que ya logró. Por eso el campo se llama `MejorPuntaje` y no `Puntaje`.
+- **Una lección completada no se "descompleta".** `Completada` pasa a `true` la primera vez que el usuario aprueba (y ahí se guarda `FechaCompletado`). Un intento desaprobado después no la cambia.
+- **El intento guarda `Puntaje` (0 a 100) y `Aprobado`.** El umbral de aprobación vive en `appsettings.json` (`Quiz:PorcentajeAprobacion`, 70 por defecto) y puede cambiar; guardar `Aprobado` deja registrado cómo se juzgó ese intento con el umbral de ese momento. Por la misma razón, `RespuestaUsuario.EsCorrecta` se guarda como quedó al rendir.
+- **La corrección se hace en el servidor.** El cliente nunca recibe qué opción es la correcta antes de rendir. La lógica vive en `QuizService`, que no toca la base (recibe la lección ya cargada), y por eso se puede probar con tests unitarios sin PostgreSQL.
+- **Qué se puede borrar y qué no.** Si se borra un usuario, se borran en cascada sus intentos, respuestas y progreso: son datos suyos. En cambio, una lección con intentos o progreso, o una pregunta u opción que ya fue respondida, **no** se puede borrar (`DeleteBehavior.Restrict`): protege el historial.
+- **El contenido se carga desde un JSON con un seeder** (`Content/contenido.json` + `Data/ContentSeeder.cs`), no con `HasData` en las migraciones. El texto de las lecciones es largo y va a cambiar seguido: en un JSON se edita cómodo y no genera una migración por cada coma. El seeder solo carga si la base no tiene módulos. Detalles en [`contenido.md`](./contenido.md).
+- **Orden único.** No puede haber dos módulos con el mismo `Orden`, ni dos lecciones con el mismo `Orden` dentro de un módulo (índices únicos).
+
 ## Decisiones pendientes / a revisar en Sprint 1
 
 - [x] ¿`TipoPregunta` es un enum en C# o una tabla separada? → Por simplicidad, arrancamos con enum.
 - [x] ¿Los índices en `Email` y `NombreUsuario` deben ser únicos? → Sí. Definido con Fluent API en `CocktailQuestContext.OnModelCreating` (Email máx. 256 caracteres, NombreUsuario máx. 50).
 - [ ] ¿Soft delete o delete físico? → A definir cuando implementemos el CRUD de usuarios.
+- [ ] ¿Cómo actualizar el contenido cuando la base ya tiene datos de usuarios? → Hoy el seeder solo carga si no hay módulos (ver [`contenido.md`](./contenido.md)). Definir antes del deploy.

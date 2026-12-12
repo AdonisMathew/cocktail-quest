@@ -16,8 +16,8 @@ Es también un proyecto de portfolio: documentado, versionado y desarrollado sig
 ## ✨ Features (MVP)
 
 - [x] **Autenticación de usuarios** (registro, login, JWT)
-- [ ] **Lecciones y módulos** organizados por categoría (espirituosos, técnicas, historia, mixología)
-- [ ] **Quizzes interactivos** con corrección automática
+- [x] **Lecciones y módulos** organizados por categoría (espirituosos, técnicas, historia, mixología)
+- [x] **Quizzes interactivos** con corrección automática en el servidor
 - [ ] **Catálogo de recetas** de cócteles con ingredientes, pasos y dificultad
 - [ ] **Sistema de progreso**: XP, niveles, lecciones completadas
 - [ ] **Rachas** (streaks) de días consecutivos estudiando
@@ -44,6 +44,7 @@ cocktail-quest/
 ├── frontend/         # Cliente web
 ├── docs/             # Documentación técnica (arquitectura, DB, decisiones)
 │   ├── api.md
+│   ├── contenido.md
 │   ├── database-design.md
 │   ├── setup-local.md
 │   └── workflow.md
@@ -56,7 +57,7 @@ cocktail-quest/
 |---|---|---|
 | 0 | Setup del repo, documentación, diseño de base de datos | ✅ Terminado |
 | 1 | API base: Usuarios + Autenticación (JWT) | ✅ Terminado |
-| 2 | Lecciones + Preguntas + lógica de quiz | ⬜ Pendiente |
+| 2 | Lecciones + Preguntas + lógica de quiz | ✅ Terminado |
 | 3 | Catálogo de Cócteles/Recetas | ⬜ Pendiente |
 | 4 | Progreso de usuario, XP y niveles | ⬜ Pendiente |
 | 5 | Rachas + Ranking social | ⬜ Pendiente |
@@ -73,6 +74,15 @@ dotnet run
 ```
 
 Antes de la primera vez hay que crear `appsettings.Development.json` con el connection string y la clave JWT: los pasos están en [`docs/setup-local.md`](./docs/setup-local.md). Con la API corriendo, Swagger queda en `http://localhost:5263/swagger`. Los endpoints están documentados en [`docs/api.md`](./docs/api.md).
+
+Al arrancar en desarrollo se carga el contenido inicial de lecciones y preguntas desde un JSON: cómo agregar más está en [`docs/contenido.md`](./docs/contenido.md).
+
+Para correr las pruebas (xUnit):
+
+```bash
+cd backend
+dotnet test CocktailQuest.slnx
+```
 
 ## 🧠 Decisiones de diseño
 
