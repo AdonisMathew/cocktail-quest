@@ -36,6 +36,8 @@ jobs:
         run: dotnet test CocktailQuest.slnx --no-build --configuration Release
 
       - name: Verificar que no falten migraciones
+        # dotnet-ef es herramienta local del repo (dotnet-tools.json): con un manifiesto presente,
+        # "dotnet ef" usa la versión local, así que hay que restaurarla en vez de instalarla global.
         run: |
-          dotnet tool install --global dotnet-ef --version "10.*"
+          dotnet tool restore
           dotnet ef migrations has-pending-model-changes --project CocktailQuest.Api --no-build --configuration Release
