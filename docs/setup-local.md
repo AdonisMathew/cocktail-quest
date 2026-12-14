@@ -55,9 +55,11 @@ En desarrollo, al arrancar la API aplica sola las migraciones pendientes (`Datab
 Cada vez que agregues o cambies una entidad, generá una migración nueva:
 
 ```bash
-dotnet tool install --global dotnet-ef   # solo la primera vez
+dotnet tool restore   # solo la primera vez: instala dotnet-ef desde dotnet-tools.json
 dotnet ef migrations add NombreDelCambio
 ```
+
+`dotnet-ef` es una **herramienta local del repo**: su versión está fijada en `dotnet-tools.json`, en la raíz, y es la misma que usa el CI. Por eso no se instala con `--global`: con el manifiesto presente, `dotnet ef` busca la versión local y, si no la restauraste, falla pidiéndote `dotnet tool restore`. El comando funciona desde cualquier carpeta del repo.
 
 Se crea un archivo en `Migrations/` que **sí se sube al repo**. Para aplicarla podés volver a correr la API, o usar `dotnet ef database update`.
 
