@@ -76,6 +76,14 @@ builder.Services.AddOptions<QuizSettings>()
     .ValidateOnStart();
 builder.Services.AddSingleton<IQuizService, QuizService>();
 
+// Progreso: la curva de niveles sale de la sección "Progreso" de appsettings.
+builder.Services.AddOptions<ProgresoSettings>()
+    .Bind(builder.Configuration.GetSection(ProgresoSettings.SectionName))
+    .Validate(s => s.XpBase is >= 1 and <= 10_000,
+        "'Progreso:XpBase' tiene que estar entre 1 y 10000.")
+    .ValidateOnStart();
+builder.Services.AddSingleton<IProgresoService, ProgresoService>();
+
 // ---------- Controllers ----------
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
