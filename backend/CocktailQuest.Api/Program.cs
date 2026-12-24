@@ -85,6 +85,10 @@ builder.Services.AddOptions<ProgresoSettings>()
     .ValidateOnStart();
 builder.Services.AddSingleton<IProgresoService, ProgresoService>();
 
+// ---------- Límite de intentos ----------
+// Frena a quien prueba muchas contraseñas o crea muchos usuarios (ver Services/LimiteIntentos.cs).
+builder.Services.AddLimiteIntentos(builder.Configuration);
+
 // ---------- Salud ----------
 // GET /health responde "Healthy" si la API está viva. A propósito no consulta la base:
 // si lo hiciera, cada chequeo despertaría a Neon y gastaría sus horas gratis.
@@ -150,6 +154,9 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+// Antes que todo lo demás: un pedido frenado no llega a la base ni calcula contraseñas.
+app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();

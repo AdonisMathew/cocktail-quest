@@ -39,7 +39,7 @@ Con el tamaño que usamos (0,25 vCPU y 0,5 GiB), lo gratis de Azure alcanza para
 ### Dónde puede cobrar Azure
 
 - **Más de 200 horas despierta:** cerca de USD 0,027 por hora extra. Si no durmiera en todo el mes, serían **unos USD 15**. No puede ser más por este lado, porque `infra/api.bicep` permite una sola copia.
-- **Más de 2 millones de pedidos por mes:** USD 0,40 por cada millón extra. **Esto no tiene tope:** si alguien bombardea la API a propósito, sigue sumando.
+- **Más de 2 millones de pedidos por mes:** USD 0,40 por cada millón extra. **Esto no tiene tope:** si alguien bombardea la API a propósito, sigue sumando. El [límite de intentos](./api.md#límite-de-intentos) no lo evita, porque un pedido frenado también llegó a la API y Azure lo cuenta.
 - **Más de 100 GB de tráfico de salida por mes:** se cobra por GB.
 - **Cualquier otra cosa que crees en Azure**, fuera de esta guía.
 
@@ -230,6 +230,9 @@ Desde ahora, cada merge a `main` que toque el backend se publica solo.
 
 - **La API no toca las tablas al arrancar en producción.** Lo hace el deploy, una sola vez, con el comando `migrar` de la misma imagen. Si las cambiara cada copia al arrancar, un error dejaría la API caída, y cada despertar sería más lento.
 - **Mínimo 0 copias, máximo 1.** Es el tope de costo, y está en `infra/api.bicep` para que cada deploy lo vuelva a aplicar aunque alguien lo cambie a mano. El día que una copia no alcance, es porque hay usuarios.
+- **El registro y el login tienen un límite de intentos por IP** ([detalle](./api.md#límite-de-intentos)). La API toma la IP del último valor de `X-Forwarded-For`, el único que escribe Azure; los anteriores los puede inventar quien hace el pedido. Los intentos se cuentan en la memoria de la API, para no gastar base ni sumar otro servicio. Por eso:
+  - se olvidan cuando la API se duerme o se publica una versión nueva;
+  - si algún día hay más de una copia, cada una cuenta por su lado.
 - **`GET /health` no consulta la base.** Si lo hiciera, cada chequeo despertaría a Neon y gastaría horas gratis.
 - **La infraestructura se escribe en Bicep** y no se arma con clics: queda versionada, se revisa en un Pull Request y se puede recrear.
 - **Azure no guarda los registros** (*logs*). El servicio que los guarda cobra por GB. En vivo se ven en **Log stream**; los viejos se pierden.
@@ -238,11 +241,13 @@ Desde ahora, cada merge a `main` que toque el backend se publica solo.
 
 ## Pendiente
 
+- **Un ataque desde muchas direcciones a la vez.** El límite es por IP, así que quien controle muchas puede probar más. Tampoco hay verificación de email, así que se pueden crear cuentas con mails inventados.
 - **Actualizar el contenido con usuarios reales.** El contenido se carga una sola vez, con la base vacía. Antes del primer cambio a `contenido.json` o `cocteles.json` después de publicar, hay que resolver el [issue #39](https://github.com/AdonisMathew/cocktail-quest/issues/39).
 
 ## Fuentes
 
 - [Precios de Azure Container Apps](https://azure.microsoft.com/en-us/pricing/details/container-apps/) y [cómo se factura](https://learn.microsoft.com/en-us/azure/container-apps/billing)
+- [Cabeceras que agrega Azure](https://learn.microsoft.com/en-us/azure/container-apps/ingress-overview), entre ellas `X-Forwarded-For`
 - [Tráfico de salida de Azure](https://azure.microsoft.com/en-us/pricing/details/bandwidth/)
 - [Cuenta gratuita de Azure](https://learn.microsoft.com/en-us/azure/cost-management-billing/manage/avoid-charges-free-account) y [Azure for Students](https://azure.microsoft.com/students)
 - [Presupuestos y alertas de Azure](https://learn.microsoft.com/azure/cost-management-billing/costs/tutorial-acm-create-budgets)

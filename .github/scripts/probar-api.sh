@@ -89,4 +89,17 @@ pedir GET /api/usuarios/me/progreso 200
 [[ "$(leer .xp)" == "$XP" && "$(leer .leccionesCompletadas)" == 1 ]] || { cat "$TMP/respuesta.json"; fallar "El progreso guardado no coincide"; }
 ok "Cinco quizzes a la vez: $XP XP, una sola vez"
 
+# 6. El límite de intentos: 40 contraseñas mal desde una misma IP, cambiando la que dice el cliente.
+#    El último valor de la cabecera es el que en producción agrega Azure.
+probar_login() {
+  curl -sS -o /dev/null -w '%{http_code}\n' "$URL/api/auth/login" -H "X-Forwarded-For: $1" \
+    -H "Content-Type: application/json" -d '{"email":"prueba@example.com","password":"no-es-esta-123"}'
+}
+for i in {1..40}; do probar_login "198.51.100.$i, 203.0.113.50"; done > "$TMP/intentos"
+sort "$TMP/intentos" | uniq -c
+[[ "$(grep -c '^401$' "$TMP/intentos")" -ge 20 ]] || fallar "Tiene que dejar equivocarse 20 veces"
+[[ "$(tail -1 "$TMP/intentos")" == 429 ]] || fallar "No frenó los intentos de login"
+[[ "$(probar_login 203.0.113.51)" == 401 ]] || fallar "El límite de una IP frenó a otra"
+ok "Los intentos de login tienen límite"
+
 echo "🍸 Todo bien"

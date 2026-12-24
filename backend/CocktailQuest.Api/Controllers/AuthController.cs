@@ -5,6 +5,7 @@ using CocktailQuest.Api.Models;
 using CocktailQuest.Api.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -38,10 +39,13 @@ public class AuthController : ControllerBase
     /// <response code="201">Usuario creado. Devuelve sus datos públicos.</response>
     /// <response code="400">Algún dato no pasó la validación.</response>
     /// <response code="409">El email o el nombre de usuario ya están en uso.</response>
+    /// <response code="429">Demasiados intentos seguidos desde la misma conexión. La cabecera Retry-After dice cuántos segundos esperar.</response>
     [HttpPost("registro")]
+    [EnableRateLimiting(LimiteIntentos.Registro)]
     [ProducesResponseType(typeof(UsuarioResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
     public async Task<ActionResult<UsuarioResponse>> Registrar(RegistroRequest request)
     {
         // Normalizamos para que "Matias@Mail.com" y "matias@mail.com" sean el mismo usuario.
@@ -89,10 +93,13 @@ public class AuthController : ControllerBase
     /// <response code="200">Credenciales correctas. Devuelve el token y los datos del usuario.</response>
     /// <response code="400">Algún dato no pasó la validación.</response>
     /// <response code="401">Email o contraseña incorrectos.</response>
+    /// <response code="429">Demasiados intentos seguidos desde la misma conexión. La cabecera Retry-After dice cuántos segundos esperar.</response>
     [HttpPost("login")]
+    [EnableRateLimiting(LimiteIntentos.Login)]
     [ProducesResponseType(typeof(LoginResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
     public async Task<ActionResult<LoginResponse>> Login(LoginRequest request)
     {
         var email = request.Email.Trim().ToLowerInvariant();
