@@ -48,13 +48,26 @@ public class CatalogoSeederTests
         Assert.Contains("Tiki", error.Message);
     }
 
-    [Fact]
-    public void Construir_UnSoloIngrediente_Falla()
+    [Theory]
+    [InlineData(0)]  // sin ingredientes
+    [InlineData(1)]  // con uno solo
+    public void Construir_MenosDeDosIngredientes_Falla(int cantidad)
     {
         var archivo = CrearArchivo();
-        archivo.Cocteles[0].Ingredientes.RemoveAt(1);
+        archivo.Cocteles[0].Ingredientes = archivo.Cocteles[0].Ingredientes.Take(cantidad).ToList();
 
-        Assert.Throws<InvalidOperationException>(() => CatalogoSeeder.Construir(archivo));
+        var error = Assert.Throws<InvalidOperationException>(() => CatalogoSeeder.Construir(archivo));
+        Assert.Contains("al menos 2", error.Message);
+    }
+
+    [Fact]
+    public void Construir_DificultadInvalida_FallaConLosValoresValidos()
+    {
+        var archivo = CrearArchivo();
+        archivo.Cocteles[0].Dificultad = "Imposible";
+
+        var error = Assert.Throws<InvalidOperationException>(() => CatalogoSeeder.Construir(archivo));
+        Assert.Contains("Facil, Media, Dificil", error.Message);
     }
 
     [Theory]
