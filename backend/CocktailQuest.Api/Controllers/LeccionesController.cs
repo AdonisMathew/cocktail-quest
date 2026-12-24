@@ -21,11 +21,16 @@ public class LeccionesController : ControllerBase
 {
     private readonly CocktailQuestContext _context;
     private readonly IQuizService _quizService;
+    private readonly IProgresoService _progresoService;
 
-    public LeccionesController(CocktailQuestContext context, IQuizService quizService)
+    public LeccionesController(
+        CocktailQuestContext context,
+        IQuizService quizService,
+        IProgresoService progresoService)
     {
         _context = context;
         _quizService = quizService;
+        _progresoService = progresoService;
     }
 
     /// <summary>
@@ -52,14 +57,15 @@ public class LeccionesController : ControllerBase
     }
 
     /// <summary>
-    /// Rinde el quiz de una lección: lo corrige en el servidor y guarda el intento y el progreso.
+    /// Rinde el quiz de una lección: lo corrige en el servidor, guarda el intento y el progreso,
+    /// y suma la XP la primera vez que se aprueba la lección.
     /// </summary>
     /// <param name="id">Id de la lección.</param>
     /// <param name="request">Una respuesta por cada pregunta de la lección.</param>
-    /// <response code="200">El quiz corregido: puntaje, si aprobó, el progreso y la corrección de cada pregunta.</response>
+    /// <response code="200">El quiz corregido: puntaje, si aprobó, el progreso, la XP ganada y la corrección de cada pregunta.</response>
     /// <response code="400">Las respuestas no son válidas: faltan preguntas, hay repetidas o no son de esta lección.</response>
     /// <response code="401">Falta el token o no es válido.</response>
-    /// <response code="404">No existe una lección con ese id.</response>
+    /// <response code="404">No existe una lección con ese id, o el usuario del token ya no existe.</response>
     [HttpPost("{id:int}/quiz")]
     [ProducesResponseType(typeof(ResultadoQuizResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
@@ -99,7 +105,22 @@ public class LeccionesController : ControllerBase
         // 2. Corregir: lógica pura del servicio, sin base de datos.
         var resultado = _quizService.Corregir(leccion, respuestas);
 
-        // 3. El intento, con una respuesta por pregunta.
+        // 3. El usuario, bloqueando su fila hasta el final de la transacción (FOR UPDATE).
+        //    Si manda el mismo quiz dos veces a la vez (doble toque en el botón), el segundo
+        //    pedido espera acá a que termine el primero y ya ve la lección completada:
+        //    no puede ganar la XP dos veces ni pisar la que sumó el otro.
+        await using var transaccion = await _context.Database.BeginTransactionAsync();
+
+        var usuario = await _context.Usuarios
+            .FromSql($"""SELECT * FROM "Usuarios" WHERE "Id" = {usuarioId} FOR UPDATE""")
+            .SingleOrDefaultAsync();
+
+        if (usuario is null)
+        {
+            return Problem(statusCode: StatusCodes.Status404NotFound, title: "El usuario no existe.");
+        }
+
+        // 4. El intento, con una respuesta por pregunta.
         var intento = new IntentoQuiz
         {
             UsuarioId = usuarioId,
@@ -117,8 +138,7 @@ public class LeccionesController : ControllerBase
         };
         _context.IntentosQuiz.Add(intento);
 
-        // 4. El progreso: se queda con el mejor puntaje, y la lección queda
-        //    completada la primera vez que se aprueba (después no se "descompleta").
+        // 5. El progreso en la lección y la XP: las reglas están en ProgresoService.
         var progreso = await _context.ProgresosLeccion
             .SingleOrDefaultAsync(p => p.UsuarioId == usuarioId && p.LeccionId == leccion.Id);
 
@@ -128,18 +148,14 @@ public class LeccionesController : ControllerBase
             _context.ProgresosLeccion.Add(progreso);
         }
 
-        progreso.MejorPuntaje = Math.Max(progreso.MejorPuntaje, resultado.Puntaje);
+        var recompensa = _progresoService.RegistrarQuiz(
+            usuario, progreso, leccion, resultado, DateTime.UtcNow);
 
-        if (resultado.Aprobado && !progreso.Completada)
-        {
-            progreso.Completada = true;
-            progreso.FechaCompletado = DateTime.UtcNow;
-        }
-
-        // Un solo SaveChanges = una sola transacción: se guarda todo o no se guarda nada.
+        // Todo dentro de la misma transacción: se guarda todo o no se guarda nada.
         await _context.SaveChangesAsync();
+        await transaccion.CommitAsync();
 
-        return ResultadoQuizResponse.Desde(intento.Id, resultado, progreso);
+        return ResultadoQuizResponse.Desde(intento.Id, resultado, progreso, recompensa, usuario);
     }
 
     /// <summary>
