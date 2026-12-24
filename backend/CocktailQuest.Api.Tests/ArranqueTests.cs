@@ -25,6 +25,15 @@ public class ArranqueTests : IClassFixture<ApiDePrueba>
     }
 
     [Fact]
+    public async Task Health_SinTokenNiBase_Devuelve200()
+    {
+        var respuesta = await _cliente.GetAsync("/health");
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        Assert.Equal("Healthy", await respuesta.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
     public async Task Modulos_SinToken_Devuelve401()
     {
         var respuesta = await _cliente.GetAsync("/api/modulos");

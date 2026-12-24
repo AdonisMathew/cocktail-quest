@@ -17,7 +17,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 // ---------- Base de datos ----------
 // Registra el DbContext en el contenedor de Dependency Injection.
-// El connection string se lee de appsettings.Development.json ("ConnectionStrings:DefaultConnection").
+// El connection string ("ConnectionStrings:DefaultConnection") se lee de appsettings.Development.json
+// en tu PC y de una variable de entorno en producción.
 builder.Services.AddDbContext<CocktailQuestContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
@@ -84,6 +85,11 @@ builder.Services.AddOptions<ProgresoSettings>()
     .ValidateOnStart();
 builder.Services.AddSingleton<IProgresoService, ProgresoService>();
 
+// ---------- Salud ----------
+// GET /health responde "Healthy" si la API está viva. A propósito no consulta la base:
+// si lo hiciera, cada chequeo despertaría a Neon y gastaría sus horas gratis.
+builder.Services.AddHealthChecks();
+
 // ---------- Controllers ----------
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
@@ -118,6 +124,16 @@ builder.Services.AddSwaggerGen(options =>
 
 var app = builder.Build();
 
+// ---------- Comando "migrar" ----------
+// "dotnet CocktailQuest.Api.dll migrar" prepara la base y termina, sin levantar la API.
+// Así se actualiza la base en producción: una sola vez por deploy, antes de publicar.
+if (args.Contains("migrar"))
+{
+    await PrepararBaseAsync(app);
+    app.Logger.LogInformation("Base lista: migraciones aplicadas y contenido cargado.");
+    return;
+}
+
 // ---------- Pipeline HTTP ----------
 if (app.Environment.IsDevelopment())
 {
@@ -128,17 +144,9 @@ if (app.Environment.IsDevelopment())
         options.DocumentTitle = "CocktailQuest API";
     });
 
-    // Solo en desarrollo: aplica las migraciones pendientes al arrancar,
-    // así la base local siempre queda al día sin correr "dotnet ef database update".
-    using var scope = app.Services.CreateScope();
-    var db = scope.ServiceProvider.GetRequiredService<CocktailQuestContext>();
-    db.Database.Migrate();
-
-    // Carga el contenido inicial si la base está vacía (ver Data/ContentSeeder.cs).
-    await ContentSeeder.SeedAsync(db, app.Logger);
-
-    // Carga el catálogo de cócteles si todavía no hay (ver Data/CatalogoSeeder.cs).
-    await CatalogoSeeder.SeedAsync(db, app.Logger);
+    // Solo en desarrollo: prepara la base al arrancar, así la local siempre queda al día
+    // sin correr "dotnet ef database update".
+    await PrepararBaseAsync(app);
 }
 
 app.UseHttpsRedirection();
@@ -147,5 +155,21 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapHealthChecks("/health");
 
 app.Run();
+
+// Aplica las migraciones pendientes y carga el contenido inicial si la base está vacía.
+// Se puede correr todas las veces que haga falta: lo que ya está hecho no se repite.
+static async Task PrepararBaseAsync(WebApplication app)
+{
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<CocktailQuestContext>();
+    await db.Database.MigrateAsync();
+
+    // Módulos, lecciones y preguntas (ver Data/ContentSeeder.cs).
+    await ContentSeeder.SeedAsync(db, app.Logger);
+
+    // Catálogo de cócteles (ver Data/CatalogoSeeder.cs).
+    await CatalogoSeeder.SeedAsync(db, app.Logger);
+}

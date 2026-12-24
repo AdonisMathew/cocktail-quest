@@ -1,0 +1,17 @@
+# Lo que NUNCA entra a la imagen, aunque esté en la carpeta.
+
+# Configuración local con contraseñas. La de producción llega por variables de entorno.
+**/appsettings.Development.json
+**/appsettings.Local.json
+**/*.env
+**/.env
+
+# Compilaciones de tu PC: la imagen compila la suya.
+**/bin/
+**/obj/
+
+# Archivos del editor
+**/.vs/
+**/.vscode/
+**/.idea/
+**/*.user

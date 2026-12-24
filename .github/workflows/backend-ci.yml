@@ -3,9 +3,14 @@ name: Backend CI
 on:
   push:
     branches: [main]
-    paths: ["backend/**", ".github/workflows/backend-ci.yml"]
+    paths: ["backend/**", "infra/**", ".github/scripts/**", ".github/workflows/**"]
   pull_request:
-    paths: ["backend/**", ".github/workflows/backend-ci.yml"]
+    paths: ["backend/**", "infra/**", ".github/scripts/**", ".github/workflows/**"]
+  # Permite que deploy.yml corra estas mismas pruebas antes de publicar.
+  workflow_call:
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -41,3 +46,70 @@ jobs:
         run: |
           dotnet tool restore
           dotnet ef migrations has-pending-model-changes --project CocktailQuest.Api --no-build --configuration Release
+
+  # Arma la misma imagen que va a producción y la prueba contra un PostgreSQL de verdad.
+  contenedor:
+    runs-on: ubuntu-latest
+    services:
+      # Base temporal: nace con este job y se borra cuando termina. Misma versión que Neon.
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: cocktailquest
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d cocktailquest"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      ConnectionStrings__DefaultConnection: "Host=localhost;Database=cocktailquest;Username=postgres;Password=ci;Maximum Pool Size=10;Connection Idle Lifetime=60;GSS Encryption Mode=Disable"
+      Jwt__Key: "clave-de-ci-solo-para-probar-0123456789"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Armar la imagen
+        run: |
+          # Una configuración local falsa: tiene que quedar afuera (ver backend/.dockerignore).
+          echo '{}' > backend/CocktailQuest.Api/appsettings.Development.json
+          docker build -t cocktailquest-api backend
+
+      - name: Revisar la imagen
+        run: |
+          docker image ls cocktailquest-api
+          docker run --rm --entrypoint sh cocktailquest-api -c '
+            [ "$(id -u)" != 0 ] || { echo "La API corre como administrador"; exit 1; }
+            [ ! -e appsettings.Development.json ] || { echo "Entró la configuración local"; exit 1; }'
+
+      - name: Preparar la base (dos veces, la segunda no tiene que cambiar nada)
+        run: |
+          for vez in 1 2; do
+            docker run --rm --network host -e ConnectionStrings__DefaultConnection -e Jwt__Key cocktailquest-api migrar
+          done
+
+      - name: Levantar la API y probarla
+        run: |
+          docker run --detach --name api --network host -e ConnectionStrings__DefaultConnection -e Jwt__Key cocktailquest-api
+          .github/scripts/probar-api.sh http://localhost:8080 backend/CocktailQuest.Api/Content/contenido.json
+
+      - name: Mostrar el registro de la API
+        if: always()
+        run: docker logs api
+
+  # Revisa que el archivo que describe la infraestructura esté bien escrito. No entra a Azure.
+  infraestructura:
+    runs-on: ubuntu-latest
+    env:
+      IMAGEN: "ghcr.io/ejemplo/ejemplo:ci"
+      SUFIJO_REVISION: "ci"
+      NEON_CONNECTION_STRING: "Host=ci"
+      JWT_KEY: "ci"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compilar los archivos de Bicep
+        run: |
+          az bicep build --file infra/api.bicep --stdout > /dev/null
+          az bicep build-params --file infra/api.bicepparam --stdout > /dev/null
