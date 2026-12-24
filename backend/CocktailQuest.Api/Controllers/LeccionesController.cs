@@ -1,12 +1,11 @@
-﻿using System.Security.Claims;
-using CocktailQuest.Api.Data;
+﻿using CocktailQuest.Api.Data;
 using CocktailQuest.Api.Dtos.Lecciones;
+using CocktailQuest.Api.Extensions;
 using CocktailQuest.Api.Models;
 using CocktailQuest.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.JsonWebTokens;
 
 namespace CocktailQuest.Api.Controllers;
 
@@ -73,8 +72,7 @@ public class LeccionesController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ResultadoQuizResponse>> RendirQuiz(int id, RendirQuizRequest request)
     {
-        // El Id del usuario viaja en el claim "sub" del token (igual que en UsuariosController).
-        if (!int.TryParse(User.FindFirstValue(JwtRegisteredClaimNames.Sub), out var usuarioId))
+        if (!User.TryObtenerUsuarioId(out var usuarioId))
         {
             return Unauthorized();
         }

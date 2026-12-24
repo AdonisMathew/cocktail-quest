@@ -9,4 +9,10 @@ public class LeccionResumenResponse
     public string Titulo { get; set; } = string.Empty;
     public int Orden { get; set; }
     public int XpRecompensa { get; set; }
+
+    /// <summary>Si el usuario ya la aprobó alguna vez.</summary>
+    public bool Completada { get; set; }
+
+    /// <summary>El mejor puntaje del usuario, de 0 a 100. Es null si nunca rindió el quiz.</summary>
+    public int? MejorPuntaje { get; set; }
 }
