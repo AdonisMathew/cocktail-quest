@@ -87,7 +87,7 @@ dotnet run
 
 Ojo: esto borra también los usuarios, intentos y progreso de tu base local.
 
-Más adelante, cuando haya datos de usuarios reales que no se puedan borrar, vamos a necesitar otra estrategia para actualizar el contenido (por ejemplo, que el seeder compare y agregue solo lo nuevo). Queda anotado como decisión pendiente.
+**En producción esto no sirve**, porque ahí hay usuarios reales que no se pueden borrar. Hasta resolver el [issue #39](https://github.com/AdonisMathew/cocktail-quest/issues/39), un cambio en estos archivos no llega a la API publicada.
 
 ---
 

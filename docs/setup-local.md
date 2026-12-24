@@ -48,7 +48,7 @@ ASP.NET Core combina los dos archivos: primero lee `appsettings.json` y después
 dotnet run
 ```
 
-En desarrollo, al arrancar la API aplica sola las migraciones pendientes (`Database.Migrate()` en `Program.cs`), así que las tablas se crean en el primer `dotnet run`. Después abrí Swagger en `http://localhost:5263/swagger`.
+En desarrollo, al arrancar la API aplica sola las migraciones pendientes (`PrepararBaseAsync` en `Program.cs`; en producción lo hace el [deploy](./deploy.md)), así que las tablas se crean en el primer `dotnet run`. Después abrí Swagger en `http://localhost:5263/swagger`.
 
 ## 4. Migraciones (cuando cambie el modelo)
 
@@ -68,4 +68,4 @@ Se crea un archivo en `Migrations/` que **sí se sube al repo**. Para aplicarla 
 - `main` → siempre estable.
 - `feature/nombre-feature` → una rama por feature o sprint, que se mergea a `main` con un Pull Request.
 
-El Pull Request corre el CI (`.github/workflows/backend-ci.yml`): compila el backend y verifica que no falten migraciones.
+El Pull Request corre el CI (`.github/workflows/backend-ci.yml`): compila el backend, corre las pruebas, verifica que no falten migraciones y prueba la imagen de Docker contra un PostgreSQL temporal.

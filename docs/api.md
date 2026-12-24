@@ -16,6 +16,12 @@ En Swagger: hacé login, copiá el `token`, tocá **Authorize** y pegalo (sin la
 
 ---
 
+## `GET /health`
+
+Dice si la API está viva. Público. Devuelve `200 OK` con el texto `Healthy`. No consulta la base, así que no sirve para saber si PostgreSQL anda.
+
+---
+
 ## `POST /api/auth/registro`
 
 Crea un usuario nuevo. Público.

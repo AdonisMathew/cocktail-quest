@@ -34,6 +34,9 @@ Es también un proyecto de portfolio: documentado, versionado y desarrollado sig
 | Frontend | *(a definir)* |
 | Testing | xUnit |
 | Documentación API | Swagger / OpenAPI |
+| Contenedores | Docker |
+| Hosting | API en Azure Container Apps y base en Neon (preparado, falta publicar) |
+| CI/CD | GitHub Actions |
 | Control de versiones | Git (`main` + ramas `feature/*`) |
 
 ## 📂 Estructura del repositorio
@@ -42,10 +45,12 @@ Es también un proyecto de portfolio: documentado, versionado y desarrollado sig
 cocktail-quest/
 ├── backend/          # API en ASP.NET Core
 ├── frontend/         # Cliente web
+├── infra/            # La infraestructura de Azure, en Bicep
 ├── docs/             # Documentación técnica (arquitectura, DB, decisiones)
 │   ├── api.md
 │   ├── contenido.md
 │   ├── database-design.md
+│   ├── deploy.md
 │   ├── setup-local.md
 │   └── workflow.md
 └── README.md
@@ -60,9 +65,10 @@ cocktail-quest/
 | 2 | Lecciones + Preguntas + lógica de quiz | ✅ Terminado |
 | 3 | Catálogo de Cócteles/Recetas | ✅ Terminado |
 | 4 | Progreso de usuario, XP y niveles | ✅ Terminado |
+| Deploy | API en Azure y base en Neon (adelantado del Sprint 7) | 🟡 Preparado, falta publicar |
 | 5 | Rachas + Ranking social | ⬜ Pendiente |
 | 6 | Frontend conectado al backend | ⬜ Pendiente |
-| 7 | Testing, pulido y deploy | ⬜ Pendiente |
+| 7 | Testing y pulido | ⬜ Pendiente |
 
 ## 🚀 Cómo correr el proyecto
 
@@ -76,6 +82,8 @@ dotnet run
 Antes de la primera vez hay que crear `appsettings.Development.json` con el connection string y la clave JWT: los pasos están en [`docs/setup-local.md`](./docs/setup-local.md). Con la API corriendo, Swagger queda en `http://localhost:5263/swagger`. Los endpoints están documentados en [`docs/api.md`](./docs/api.md).
 
 Al arrancar en desarrollo se carga el contenido inicial de lecciones y preguntas, y el catálogo de cócteles, desde dos archivos JSON: cómo agregar más está en [`docs/contenido.md`](./docs/contenido.md).
+
+Para publicarla en internet, la guía está en [`docs/deploy.md`](./docs/deploy.md).
 
 Para correr las pruebas (xUnit):
 
