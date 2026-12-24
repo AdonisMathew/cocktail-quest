@@ -1,4 +1,6 @@
-# Contenido: cómo agregar módulos, lecciones y preguntas
+# Contenido: cómo agregar módulos, lecciones, preguntas y cócteles
+
+Hay dos archivos de contenido, cada uno con su seeder: las lecciones (esta primera parte) y el [catálogo de cócteles](#catálogo-de-cócteles) (al final).
 
 Todo el contenido de aprendizaje (módulos, lecciones, preguntas y opciones) vive en un solo archivo:
 
@@ -86,3 +88,63 @@ dotnet run
 Ojo: esto borra también los usuarios, intentos y progreso de tu base local.
 
 Más adelante, cuando haya datos de usuarios reales que no se puedan borrar, vamos a necesitar otra estrategia para actualizar el contenido (por ejemplo, que el seeder compare y agregue solo lo nuevo). Queda anotado como decisión pendiente.
+
+---
+
+## Catálogo de cócteles
+
+Las recetas del catálogo viven en otro archivo:
+
+```
+backend/CocktailQuest.Api/Content/cocteles.json
+```
+
+Al arrancar en desarrollo, `Data/CatalogoSeeder.cs` lo carga después del contenido de lecciones. Funciona igual que el otro seeder: valida todo antes de guardar y **solo actúa si la base no tiene ninguna categoría**.
+
+### Forma del archivo
+
+```json
+{
+  "categorias": ["Aromáticos", "Sours", "Largos y refrescantes", "Modernos"],
+  "cocteles": [
+    {
+      "nombre": "Daiquiri",
+      "categoria": "Sours",
+      "dificultad": "Facil",
+      "metodo": "Batido",
+      "vaso": "Coupe",
+      "instrucciones": "1. Enfriá la copa coupe con hielo o en el freezer.\n2. Poné el ron, el jugo de lima y el almíbar en la coctelera.\n...",
+      "ingredientes": [
+        { "nombre": "Ron blanco", "cantidad": "60 ml" },
+        { "nombre": "Jugo de lima", "cantidad": "20 ml" },
+        { "nombre": "Almíbar simple", "cantidad": "15 ml" }
+      ]
+    }
+  ]
+}
+```
+
+A diferencia de `contenido.json`, acá los cócteles **no** van anidados dentro de su categoría: cada uno dice su `categoria` **por nombre**. Así se lee como una receta, y mover un cóctel de categoría es cambiar una palabra. Tampoco se ponen `id`.
+
+### Reglas de cada campo
+
+| Campo | Regla |
+|---|---|
+| `categorias` | Al menos una. Nombres no vacíos, sin repetir, hasta 50 caracteres. |
+| `nombre` | Obligatorio, único en todo el catálogo, hasta 100 caracteres. |
+| `categoria` | Tiene que ser **exactamente** uno de los nombres de `categorias`. |
+| `dificultad` | `Facil`, `Media` o `Dificil`. |
+| `metodo` | `Directo`, `Refrescado`, `Batido`, `Licuado` o `Capas`. |
+| `vaso` | `Coupe`, `Martini`, `OldFashioned`, `Highball`, `Collins`, `CopaDeVino`, `Flauta`, `Shot`, `Hurricane`, `Tiki` o `TazaDeCobre`. |
+| `instrucciones` | Obligatorio, en **Markdown** con pasos numerados (`1. ...\n2. ...`). Sin límite de largo. |
+| `ingredientes` | **Al menos 2**, en el orden de la receta. Cada uno con `nombre` (hasta 100) y `cantidad` (hasta 50). |
+| `cantidad` | Texto libre: `"45 ml"`, `"2 dashes"`, `"1, para decorar"`, `"para completar"`. |
+
+En el JSON, `dificultad`, `metodo` y `vaso` tienen que escribirse **exacto**, con mayúsculas: `"batido"` o `"Agitado"` no sirven. Si algo no cumple las reglas, la API no arranca y el error dice qué cóctel corregir y cuáles son los valores válidos.
+
+### Cómo agregar un cóctel
+
+1. Agregalo al final de `"cocteles"` en `cocteles.json`. Si es de una categoría nueva, sumala también a `"categorias"`.
+2. Si necesitás un vaso o un método que no existe, agregalo al enum (`Models/TipoVaso.cs` o `Models/MetodoPreparacion.cs`). Como se guardan como texto, no hace falta una migración.
+3. Corré las pruebas: `dotnet test CocktailQuest.slnx` desde `backend/`. La prueba `ElJsonDelRepo_SeCopiaAlOutputYEsValido` valida el JSON real, así que un error aparece ahí sin levantar la API. Esa prueba también cuenta cuántos cócteles hay: si agregás uno, actualizá el número.
+4. Recargá la base, igual que con las lecciones (sección "El seeder solo carga una vez", más arriba), y probá con `GET /api/cocteles`.

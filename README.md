@@ -18,7 +18,7 @@ Es también un proyecto de portfolio: documentado, versionado y desarrollado sig
 - [x] **Autenticación de usuarios** (registro, login, JWT)
 - [x] **Lecciones y módulos** organizados por categoría (espirituosos, técnicas, historia, mixología)
 - [x] **Quizzes interactivos** con corrección automática en el servidor
-- [ ] **Catálogo de recetas** de cócteles con ingredientes, pasos y dificultad
+- [x] **Catálogo de recetas** de cócteles con ingredientes, pasos, dificultad, método y vaso
 - [ ] **Sistema de progreso**: XP, niveles, lecciones completadas
 - [ ] **Rachas** (streaks) de días consecutivos estudiando
 - [ ] **Ranking social** (leaderboard) entre usuarios
@@ -58,7 +58,7 @@ cocktail-quest/
 | 0 | Setup del repo, documentación, diseño de base de datos | ✅ Terminado |
 | 1 | API base: Usuarios + Autenticación (JWT) | ✅ Terminado |
 | 2 | Lecciones + Preguntas + lógica de quiz | ✅ Terminado |
-| 3 | Catálogo de Cócteles/Recetas | ⬜ Pendiente |
+| 3 | Catálogo de Cócteles/Recetas | ✅ Terminado |
 | 4 | Progreso de usuario, XP y niveles | ⬜ Pendiente |
 | 5 | Rachas + Ranking social | ⬜ Pendiente |
 | 6 | Frontend conectado al backend | ⬜ Pendiente |
@@ -75,7 +75,7 @@ dotnet run
 
 Antes de la primera vez hay que crear `appsettings.Development.json` con el connection string y la clave JWT: los pasos están en [`docs/setup-local.md`](./docs/setup-local.md). Con la API corriendo, Swagger queda en `http://localhost:5263/swagger`. Los endpoints están documentados en [`docs/api.md`](./docs/api.md).
 
-Al arrancar en desarrollo se carga el contenido inicial de lecciones y preguntas desde un JSON: cómo agregar más está en [`docs/contenido.md`](./docs/contenido.md).
+Al arrancar en desarrollo se carga el contenido inicial de lecciones y preguntas, y el catálogo de cócteles, desde dos archivos JSON: cómo agregar más está en [`docs/contenido.md`](./docs/contenido.md).
 
 Para correr las pruebas (xUnit):
 
