@@ -12,6 +12,26 @@ La API usa **JWT** (JSON Web Tokens):
 2. En cada request a un endpoint protegido, lo manda en el header `Authorization: Bearer {token}`.
 3. El token vence a los 60 minutos (`Jwt:ExpiracionMinutos`). Después hay que volver a hacer login.
 
+### Límite de intentos
+
+El registro y el login son públicos, así que tienen un límite por dirección de internet (IP). Funciona como un frasco de fichas: cada intento gasta una, salga bien o mal, y el frasco se rellena solo.
+
+| Endpoint | De corrido | Después |
+|---|---|---|
+| `POST /api/auth/login` | 20 intentos | 1 más cada 15 segundos |
+| `POST /api/auth/registro` | 20 intentos | 1 más cada 3 minutos |
+
+Al pasarse, la API responde `429 Too Many Requests` con un mensaje para mostrar, y la cabecera `Retry-After` con los segundos que hay que esperar:
+
+```json
+{
+  "title": "Demasiados intentos seguidos. Esperá 15 segundos y probá de nuevo.",
+  "status": 429
+}
+```
+
+Se cuenta por conexión: todos los que comparten un Wi-Fi comparten el frasco. Los números están en `LimiteIntentos`, en `appsettings.json`.
+
 En Swagger: hacé login, copiá el `token`, tocá **Authorize** y pegalo (sin la palabra `Bearer`).
 
 ---
@@ -49,6 +69,7 @@ Crea un usuario nuevo. Público.
 | `201 Created` | Usuario creado. Devuelve el usuario (sin la contraseña). |
 | `400 Bad Request` | Algún campo no pasa la validación. |
 | `409 Conflict` | El email o el nombre de usuario ya están en uso. |
+| `429 Too Many Requests` | Demasiados intentos seguidos. Ver [Límite de intentos](#límite-de-intentos). |
 
 ```json
 {
@@ -83,6 +104,7 @@ Valida las credenciales y devuelve un token. Público.
 | `200 OK` | Credenciales correctas. |
 | `400 Bad Request` | Falta algún campo o el email no tiene formato válido. |
 | `401 Unauthorized` | Email o contraseña incorrectos. Es el mismo mensaje en los dos casos, para no revelar qué emails están registrados. |
+| `429 Too Many Requests` | Demasiados intentos seguidos. Ver [Límite de intentos](#límite-de-intentos). |
 
 ```json
 {
