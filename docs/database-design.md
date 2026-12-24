@@ -100,6 +100,8 @@ erDiagram
         string Nombre
         string Instrucciones
         string Dificultad
+        string Metodo
+        string Vaso
         string ImagenUrl
     }
 
@@ -126,7 +128,7 @@ Separamos `ProgresoLeccion` (el estado del usuario en la lección: ¿está compl
 Se recalcula en el backend cada vez que el usuario completa una lección: si `UltimaFechaActividad` fue ayer, se suma 1 a `DiasConsecutivos`; si fue hoy, no cambia; si fue antes de ayer, se resetea a 1.
 
 **Cocktail**
-Por ahora es de solo lectura (contenido curado por nosotros), no hay relación con Usuario todavía. Se podría agregar más adelante una tabla `Favorito` (Usuario-Cocktail) si queremos que los usuarios guarden recetas favoritas.
+Por ahora es de solo lectura (contenido curado por nosotros), no hay relación con Usuario todavía. Además de los ingredientes, cada receta dice **cómo se prepara** (`Metodo`) y **en qué vaso se sirve** (`Vaso`): cuando uno aprende un trago, tiene que saber en qué sale y cómo, no solo qué lleva. Se podría agregar más adelante una tabla `Favorito` (Usuario-Cocktail) si queremos que los usuarios guarden recetas favoritas.
 
 ## Decisiones del Sprint 2
 
@@ -138,6 +140,18 @@ Por ahora es de solo lectura (contenido curado por nosotros), no hay relación c
 - **Qué se puede borrar y qué no.** Si se borra un usuario, se borran en cascada sus intentos, respuestas y progreso: son datos suyos. En cambio, una lección con intentos o progreso, o una pregunta u opción que ya fue respondida, **no** se puede borrar (`DeleteBehavior.Restrict`): protege el historial.
 - **El contenido se carga desde un JSON con un seeder** (`Content/contenido.json` + `Data/ContentSeeder.cs`), no con `HasData` en las migraciones. El texto de las lecciones es largo y va a cambiar seguido: en un JSON se edita cómodo y no genera una migración por cada coma. El seeder solo carga si la base no tiene módulos. Detalles en [`contenido.md`](./contenido.md).
 - **Orden único.** No puede haber dos módulos con el mismo `Orden`, ni dos lecciones con el mismo `Orden` dentro de un módulo (índices únicos).
+
+## Decisiones del Sprint 3
+
+- **`Dificultad`, `MetodoPreparacion` y `TipoVaso` son enums de C#**, guardados como texto igual que `TipoPregunta`. Con texto libre, un cóctel podría decir "Old Fashion" y otro "Rocks", y los filtros fallarían. Como se guardan como texto, sumar un valor nuevo al enum (otro vaso, por ejemplo) no necesita migración.
+- **Los métodos son cinco:** `Directo` (se arma en el vaso), `Refrescado` (se revuelve con hielo en vaso mezclador y se cuela), `Batido` (coctelera), `Licuado` (licuadora) y `Capas` (por densidad). El machacado no es un método aparte: es un paso dentro de uno directo (Mojito, Caipirinha).
+- **`Instrucciones` va en Markdown**, con pasos numerados, como el `Contenido` de las lecciones. Así el cliente lo muestra con formato sin que inventemos una tabla de pasos.
+- **La cantidad de un ingrediente es texto** (`"45 ml"`, `"2 dashes"`, `"para completar"`). En coctelería no todo se mide en ml, y por ahora no hace falta calcular con las cantidades.
+- **Qué se puede borrar y qué no.** Los ingredientes se borran en cascada con su cóctel: son parte de la receta. Una categoría que todavía tiene cócteles **no** se puede borrar (`DeleteBehavior.Restrict`).
+- **Nombres únicos:** no puede haber dos categorías ni dos cócteles con el mismo nombre (índices únicos).
+- **El catálogo tiene su propio JSON y su propio seeder** (`Content/cocteles.json` + `Data/CatalogoSeeder.cs`), aparte del contenido de lecciones. Son cosas distintas que se editan por separado, y cada seeder solo carga si su parte de la base está vacía. En el JSON la categoría va por nombre y no por `id`, para que se pueda escribir a mano. Detalles en [`contenido.md`](./contenido.md#catálogo-de-cócteles).
+- **La validación del catálogo no toca la base** (`CatalogoSeeder.Construir`), igual que `QuizService`: por eso se prueba sin PostgreSQL, y hay una prueba que valida el `cocteles.json` real en cada CI.
+- **`ImagenUrl` es opcional** y por ahora queda en `null`. Las imágenes llegan con el frontend.
 
 ## Decisiones pendientes / a revisar en Sprint 1
 

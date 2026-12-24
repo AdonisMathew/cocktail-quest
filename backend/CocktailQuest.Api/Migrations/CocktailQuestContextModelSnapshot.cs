@@ -22,6 +22,104 @@ namespace CocktailQuest.Api.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("CocktailQuest.Api.Models.CategoriaCocktail", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Nombre")
+                        .IsUnique();
+
+                    b.ToTable("CategoriasCocktail");
+                });
+
+            modelBuilder.Entity("CocktailQuest.Api.Models.Cocktail", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CategoriaId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Dificultad")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("ImagenUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Instrucciones")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Metodo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Vaso")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CategoriaId");
+
+                    b.HasIndex("Nombre")
+                        .IsUnique();
+
+                    b.ToTable("Cocktails");
+                });
+
+            modelBuilder.Entity("CocktailQuest.Api.Models.IngredienteCocktail", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Cantidad")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<int>("CocktailId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CocktailId");
+
+                    b.ToTable("IngredientesCocktail");
+                });
+
             modelBuilder.Entity("CocktailQuest.Api.Models.IntentoQuiz", b =>
                 {
                     b.Property<int>("Id")
@@ -278,6 +376,28 @@ namespace CocktailQuest.Api.Migrations
                     b.ToTable("Usuarios");
                 });
 
+            modelBuilder.Entity("CocktailQuest.Api.Models.Cocktail", b =>
+                {
+                    b.HasOne("CocktailQuest.Api.Models.CategoriaCocktail", "Categoria")
+                        .WithMany("Cocktails")
+                        .HasForeignKey("CategoriaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Categoria");
+                });
+
+            modelBuilder.Entity("CocktailQuest.Api.Models.IngredienteCocktail", b =>
+                {
+                    b.HasOne("CocktailQuest.Api.Models.Cocktail", "Cocktail")
+                        .WithMany("Ingredientes")
+                        .HasForeignKey("CocktailId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Cocktail");
+                });
+
             modelBuilder.Entity("CocktailQuest.Api.Models.IntentoQuiz", b =>
                 {
                     b.HasOne("CocktailQuest.Api.Models.Leccion", "Leccion")
@@ -374,6 +494,16 @@ namespace CocktailQuest.Api.Migrations
                     b.Navigation("OpcionSeleccionada");
 
                     b.Navigation("Pregunta");
+                });
+
+            modelBuilder.Entity("CocktailQuest.Api.Models.CategoriaCocktail", b =>
+                {
+                    b.Navigation("Cocktails");
+                });
+
+            modelBuilder.Entity("CocktailQuest.Api.Models.Cocktail", b =>
+                {
+                    b.Navigation("Ingredientes");
                 });
 
             modelBuilder.Entity("CocktailQuest.Api.Models.IntentoQuiz", b =>

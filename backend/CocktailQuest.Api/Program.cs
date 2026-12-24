@@ -128,6 +128,9 @@ if (app.Environment.IsDevelopment())
 
     // Carga el contenido inicial si la base está vacía (ver Data/ContentSeeder.cs).
     await ContentSeeder.SeedAsync(db, app.Logger);
+
+    // Carga el catálogo de cócteles si todavía no hay (ver Data/CatalogoSeeder.cs).
+    await CatalogoSeeder.SeedAsync(db, app.Logger);
 }
 
 app.UseHttpsRedirection();

@@ -32,6 +32,17 @@ public class ArranqueTests : IClassFixture<ApiDePrueba>
         Assert.Equal(HttpStatusCode.Unauthorized, respuesta.StatusCode);
     }
 
+    [Theory]
+    [InlineData("/api/categorias")]
+    [InlineData("/api/cocteles")]
+    [InlineData("/api/cocteles/1")]
+    public async Task Catalogo_SinToken_Devuelve401(string ruta)
+    {
+        var respuesta = await _cliente.GetAsync(ruta);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, respuesta.StatusCode);
+    }
+
     [Fact]
     public async Task Modulos_ConFirmaAdulterada_Devuelve401()
     {

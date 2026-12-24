@@ -52,3 +52,25 @@ Content-Type: application/json
 }
 
 ###
+
+### Categorías del catálogo con la cantidad de cócteles (reemplazá TOKEN)
+GET {{CocktailQuest.Api_HostAddress}}/api/categorias
+Authorization: Bearer TOKEN
+Accept: application/json
+
+### Cócteles fáciles que llevan lima (reemplazá TOKEN)
+GET {{CocktailQuest.Api_HostAddress}}/api/cocteles?dificultad=facil&busqueda=lima
+Authorization: Bearer TOKEN
+Accept: application/json
+
+### Receta completa de un cóctel (reemplazá TOKEN)
+GET {{CocktailQuest.Api_HostAddress}}/api/cocteles/1
+Authorization: Bearer TOKEN
+Accept: application/json
+
+### Dificultad inválida: devuelve 400 con los valores válidos (reemplazá TOKEN)
+GET {{CocktailQuest.Api_HostAddress}}/api/cocteles?dificultad=imposible
+Authorization: Bearer TOKEN
+Accept: application/json
+
+###

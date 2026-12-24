@@ -19,6 +19,9 @@ public class CocktailQuestContext : DbContext
     public DbSet<IntentoQuiz> IntentosQuiz => Set<IntentoQuiz>();
     public DbSet<RespuestaUsuario> RespuestasUsuario => Set<RespuestaUsuario>();
     public DbSet<ProgresoLeccion> ProgresosLeccion => Set<ProgresoLeccion>();
+    public DbSet<CategoriaCocktail> CategoriasCocktail => Set<CategoriaCocktail>();
+    public DbSet<Cocktail> Cocktails => Set<Cocktail>();
+    public DbSet<IngredienteCocktail> IngredientesCocktail => Set<IngredienteCocktail>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

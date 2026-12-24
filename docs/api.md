@@ -271,3 +271,121 @@ Ejemplo de `400`:
   }
 }
 ```
+
+---
+
+## Catálogo de cócteles
+
+El catálogo es un recetario de **solo lectura**: categorías, cócteles y los ingredientes de cada uno. Lo curamos nosotros y se carga desde un JSON al arrancar: ver [`contenido.md`](./contenido.md#catálogo-de-cócteles).
+
+Flujo típico del cliente:
+
+1. `GET /api/categorias` para armar las pestañas o chips de filtro.
+2. `GET /api/cocteles` (con o sin filtros) para el listado de tarjetas.
+3. `GET /api/cocteles/{id}` cuando el usuario abre una receta.
+
+`dificultad`, `metodo` y `vaso` viajan como texto, igual que `tipoPregunta`:
+
+| Campo | Valores |
+|---|---|
+| `dificultad` | `Facil`, `Media`, `Dificil` |
+| `metodo` | `Directo`, `Refrescado`, `Batido`, `Licuado`, `Capas` |
+| `vaso` | `Coupe`, `Martini`, `OldFashioned`, `Highball`, `Collins`, `CopaDeVino`, `Flauta`, `Shot`, `Hurricane`, `Tiki`, `TazaDeCobre` |
+
+---
+
+## `GET /api/categorias`
+
+Lista las categorías ordenadas por nombre, cada una con cuántos cócteles tiene. **Requiere token.**
+
+| Código | Cuándo |
+|---|---|
+| `200 OK` | Devuelve la lista de categorías (puede estar vacía). |
+| `401 Unauthorized` | Falta el token, está vencido o fue modificado. |
+
+```json
+[
+  { "id": 1, "nombre": "Aromáticos", "cantidadCocteles": 2 },
+  { "id": 3, "nombre": "Largos y refrescantes", "cantidadCocteles": 3 },
+  { "id": 4, "nombre": "Modernos", "cantidadCocteles": 1 },
+  { "id": 2, "nombre": "Sours", "cantidadCocteles": 4 }
+]
+```
+
+---
+
+## `GET /api/cocteles`
+
+Lista los cócteles ordenados por nombre, en versión resumida (sin ingredientes ni pasos). **Requiere token.**
+
+**Filtros** (todos opcionales y combinables en la query string):
+
+| Parámetro | Qué hace |
+|---|---|
+| `categoriaId` | Solo los cócteles de esa categoría. Si la categoría no existe, devuelve una lista vacía. |
+| `dificultad` | Solo los de esa dificultad. Sin distinguir mayúsculas (`facil` sirve). Un número no vale. |
+| `busqueda` | Texto que se busca en el **nombre** del cóctel **o en sus ingredientes**, sin distinguir mayúsculas. `campari` encuentra el Negroni; `lima` encuentra todos los que llevan lima. |
+
+Ejemplo: `GET /api/cocteles?dificultad=facil&busqueda=lima`
+
+| Código | Cuándo |
+|---|---|
+| `200 OK` | Devuelve los cócteles que cumplen los filtros (puede ser una lista vacía). |
+| `400 Bad Request` | La `dificultad` no es un valor válido. |
+| `401 Unauthorized` | Falta el token, está vencido o fue modificado. |
+
+```json
+[
+  { "id": 6, "nombre": "Caipirinha", "categoriaId": 2, "categoria": "Sours", "dificultad": "Facil", "metodo": "Directo", "vaso": "OldFashioned" },
+  { "id": 8, "nombre": "Cuba Libre", "categoriaId": 3, "categoria": "Largos y refrescantes", "dificultad": "Facil", "metodo": "Directo", "vaso": "Highball" },
+  { "id": 3, "nombre": "Daiquiri", "categoriaId": 2, "categoria": "Sours", "dificultad": "Facil", "metodo": "Batido", "vaso": "Coupe" }
+]
+```
+
+Ejemplo de `400`:
+
+```json
+{
+  "title": "One or more validation errors occurred.",
+  "status": 400,
+  "errors": {
+    "dificultad": [
+      "La dificultad \"imposible\" no existe. Valores válidos: Facil, Media, Dificil."
+    ]
+  }
+}
+```
+
+---
+
+## `GET /api/cocteles/{id}`
+
+Devuelve la receta completa de un cóctel. **Requiere token.**
+
+Los ingredientes vienen en el orden de la receta. `instrucciones` está en Markdown, con pasos numerados. `imagenUrl` por ahora siempre es `null`.
+
+| Código | Cuándo |
+|---|---|
+| `200 OK` | Devuelve la receta. |
+| `401 Unauthorized` | Falta el token, está vencido o fue modificado. |
+| `404 Not Found` | No existe un cóctel con ese `id`. |
+
+```json
+{
+  "id": 1,
+  "nombre": "Negroni",
+  "categoriaId": 1,
+  "categoria": "Aromáticos",
+  "dificultad": "Facil",
+  "metodo": "Refrescado",
+  "vaso": "OldFashioned",
+  "instrucciones": "1. Llená el vaso mezclador con hielo.\n2. Agregá el gin, el Campari y el vermut.\n3. Revolvé con la cuchara de bar unos 20 segundos...",
+  "imagenUrl": null,
+  "ingredientes": [
+    { "nombre": "Gin", "cantidad": "30 ml" },
+    { "nombre": "Campari", "cantidad": "30 ml" },
+    { "nombre": "Vermut rosso", "cantidad": "30 ml" },
+    { "nombre": "Piel de naranja", "cantidad": "1, para decorar" }
+  ]
+}
+```
