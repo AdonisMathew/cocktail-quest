@@ -216,6 +216,7 @@ Desde ahora, cada merge a `main` que toque el backend se publica solo.
 |---|---|
 | `Falta configurar: ...` | Falta esa variable o ese secret (paso 4) |
 | `La imagen no es pública todavía` | Falta el punto 2 del paso 5 |
+| Cloud Shell no abre y nombra `Microsoft.CloudShell` | Falta habilitarlo: **Subscriptions** → tu suscripción → **Resource providers** → `Microsoft.CloudShell` → **Register** |
 | `AADSTS70021` o `No matching federated identity record found` | El pase no coincide. El mensaje muestra el *subject* que mandó GitHub: tiene que ser idéntico al del paso 3.2 |
 | `AuthorizationFailed` | El permiso tarda unos minutos en activarse. Esperá y volvé a correrlo |
 | `relation "__EFMigrationsHistory" does not exist` o `Failed executing DbCommand` en el primer deploy | Es normal: EF busca la lista de migraciones, no la encuentra porque la base está vacía, y la crea |
