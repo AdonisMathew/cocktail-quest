@@ -54,7 +54,7 @@ Los nombres de los campos van en camelCase y coinciden con las propiedades de lo
 | `modulo.orden` | Único entre todos los módulos. Define el orden en el mapa. |
 | `leccion.titulo` | Obligatorio, hasta 150 caracteres. |
 | `leccion.orden` | Único **dentro de su módulo**. |
-| `leccion.xpRecompensa` | XP que va a dar la lección (se usa en el Sprint 4). |
+| `leccion.xpRecompensa` | XP que da la lección la primera vez que se aprueba. Las actuales dan 10 o 15: el nivel 2 se alcanza con 20 (ver la [curva de niveles](./api.md#get-apiusuariosmeprogreso)). |
 | `leccion.contenido` | Obligatorio, en **Markdown**, sin límite de largo. Los saltos de línea se escriben `\n` porque es un string de JSON. |
 | `pregunta.enunciado` | Obligatorio, hasta 500 caracteres. |
 | `pregunta.tipoPregunta` | Opcional. Si no se pone, es `"OpcionMultiple"`, el único tipo por ahora. |

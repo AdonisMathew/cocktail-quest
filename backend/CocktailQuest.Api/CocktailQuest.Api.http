@@ -26,7 +26,12 @@ Accept: application/json
 
 ###
 
-### Módulos con sus lecciones (reemplazá TOKEN)
+### Progreso del usuario: XP, nivel y lecciones completadas (reemplazá TOKEN)
+GET {{CocktailQuest.Api_HostAddress}}/api/usuarios/me/progreso
+Authorization: Bearer TOKEN
+Accept: application/json
+
+### Módulos con sus lecciones y tu progreso en cada una (reemplazá TOKEN)
 GET {{CocktailQuest.Api_HostAddress}}/api/modulos
 Authorization: Bearer TOKEN
 Accept: application/json

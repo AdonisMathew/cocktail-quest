@@ -19,7 +19,7 @@ Es también un proyecto de portfolio: documentado, versionado y desarrollado sig
 - [x] **Lecciones y módulos** organizados por categoría (espirituosos, técnicas, historia, mixología)
 - [x] **Quizzes interactivos** con corrección automática en el servidor
 - [x] **Catálogo de recetas** de cócteles con ingredientes, pasos, dificultad, método y vaso
-- [ ] **Sistema de progreso**: XP, niveles, lecciones completadas
+- [x] **Sistema de progreso**: XP, niveles, lecciones completadas
 - [ ] **Rachas** (streaks) de días consecutivos estudiando
 - [ ] **Ranking social** (leaderboard) entre usuarios
 
@@ -59,7 +59,7 @@ cocktail-quest/
 | 1 | API base: Usuarios + Autenticación (JWT) | ✅ Terminado |
 | 2 | Lecciones + Preguntas + lógica de quiz | ✅ Terminado |
 | 3 | Catálogo de Cócteles/Recetas | ✅ Terminado |
-| 4 | Progreso de usuario, XP y niveles | ⬜ Pendiente |
+| 4 | Progreso de usuario, XP y niveles | ✅ Terminado |
 | 5 | Rachas + Ranking social | ⬜ Pendiente |
 | 6 | Frontend conectado al backend | ⬜ Pendiente |
 | 7 | Testing, pulido y deploy | ⬜ Pendiente |

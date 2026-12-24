@@ -111,6 +111,53 @@ Devuelve el perfil del usuario dueño del token. **Requiere token.**
 
 ---
 
+## `GET /api/usuarios/me/progreso`
+
+Devuelve el progreso general del usuario dueño del token: lo que necesita el cliente para dibujar la barra de nivel. **Requiere token.**
+
+| Campo | Qué es |
+|---|---|
+| `xp` | La XP total del usuario. |
+| `nivel` | Su nivel actual. |
+| `xpNivelActual` | La XP total con la que empieza este nivel. |
+| `xpProximoNivel` | La XP total que hay que juntar para el próximo. |
+| `xpFaltante` | Cuánta XP falta para subir (`xpProximoNivel` - `xp`). |
+| `porcentajeNivel` | Qué parte del nivel actual ya recorrió, de 0 a 99. Va directo a la barra. |
+| `leccionesCompletadas` / `leccionesTotales` | Para mostrar "3 de 12 lecciones". |
+
+| Código | Cuándo |
+|---|---|
+| `200 OK` | Devuelve el progreso. |
+| `401 Unauthorized` | Falta el token, está vencido o fue modificado. |
+| `404 Not Found` | El usuario del token ya no existe. |
+
+```json
+{
+  "xp": 35,
+  "nivel": 2,
+  "xpNivelActual": 20,
+  "xpProximoNivel": 60,
+  "xpFaltante": 25,
+  "porcentajeNivel": 37,
+  "leccionesCompletadas": 3,
+  "leccionesTotales": 3
+}
+```
+
+**Cómo se calcula el nivel**
+
+Cada nivel cuesta 20 XP más que el anterior. Los 20 salen de `Progreso:XpBase` en `appsettings.json`: con un número más alto se sube más lento.
+
+| Nivel | Cuesta | XP total para llegar |
+|---|---|---|
+| 1 | - | 0 |
+| 2 | 20 | 20 |
+| 3 | 40 | 60 |
+| 4 | 60 | 120 |
+| 5 | 80 | 200 |
+
+---
+
 ## Módulos y lecciones
 
 El contenido está organizado en **módulos** (por ejemplo, "Fundamentos: el mundo de las bebidas"), y cada módulo tiene **lecciones** en orden. Cada lección tiene un texto para leer (`contenido`, en Markdown) y un quiz de opción múltiple. El contenido se carga desde un JSON al arrancar: ver [`contenido.md`](./contenido.md).
@@ -125,7 +172,10 @@ Flujo típico del cliente:
 
 ## `GET /api/modulos`
 
-Lista los módulos ordenados por `orden`, cada uno con el resumen de sus lecciones (también ordenadas). **Requiere token.**
+Lista los módulos ordenados por `orden`, cada uno con el resumen de sus lecciones (también ordenadas) y cómo le fue al usuario del token en cada una. **Requiere token.**
+
+- `completada`: si el usuario ya aprobó la lección alguna vez.
+- `mejorPuntaje`: su puntaje más alto, de 0 a 100. Es `null` si nunca rindió el quiz.
 
 No trae el `contenido` de las lecciones: es texto largo y para el mapa no hace falta.
 
@@ -142,9 +192,9 @@ No trae el `contenido` de las lecciones: es texto largo y para el mapa no hace f
     "descripcion": "Antes de agitar una coctelera: qué hay dentro de cada botella y cómo llegó ahí.",
     "orden": 1,
     "lecciones": [
-      { "id": 1, "titulo": "Fermentadas, destiladas y licores", "orden": 1, "xpRecompensa": 10 },
-      { "id": 2, "titulo": "La destilación", "orden": 2, "xpRecompensa": 10 },
-      { "id": 3, "titulo": "Los destilados base", "orden": 3, "xpRecompensa": 15 }
+      { "id": 1, "titulo": "Fermentadas, destiladas y licores", "orden": 1, "xpRecompensa": 10, "completada": true, "mejorPuntaje": 80 },
+      { "id": 2, "titulo": "La destilación", "orden": 2, "xpRecompensa": 10, "completada": false, "mejorPuntaje": 60 },
+      { "id": 3, "titulo": "Los destilados base", "orden": 3, "xpRecompensa": 15, "completada": false, "mejorPuntaje": null }
     ]
   }
 ]
@@ -194,7 +244,7 @@ Las preguntas y las opciones vienen ordenadas por `id`. `tipoPregunta` viaja com
 
 ## `POST /api/lecciones/{id}/quiz`
 
-Rinde el quiz de una lección. El servidor lo corrige, guarda el **intento** (con cada respuesta) y actualiza el **progreso** del usuario en esa lección. **Requiere token**: el usuario sale del token, no del body.
+Rinde el quiz de una lección. El servidor lo corrige, guarda el **intento** (con cada respuesta) y actualiza el **progreso** del usuario en esa lección. La primera vez que la aprueba, le suma la **XP**. **Requiere token**: el usuario sale del token, no del body.
 
 **Body**: una respuesta por cada pregunta de la lección.
 
@@ -225,8 +275,11 @@ Si hay varios problemas, el `400` los trae todos juntos en `errors.Respuestas`, 
 - `aprobado` = `puntaje` ≥ `Quiz:PorcentajeAprobacion` (en `appsettings.json`, **70** por defecto). Se compara el puntaje redondeado, el mismo que ve el usuario.
 - `mejorPuntaje` = el más alto entre todos los intentos del usuario en esa lección, contando este.
 - `leccionCompletada` = pasa a `true` la primera vez que el usuario aprueba y **no vuelve a `false`**, aunque después desapruebe otro intento.
+- `xpGanada` = la `xpRecompensa` de la lección, **solo la primera vez que se aprueba**. Si desaprueba, o si la lección ya estaba completada, es 0.
+- `xpTotal` y `nivel` = cómo quedó el usuario después de este intento.
+- `subioDeNivel` = `true` si pasó de nivel con este intento, para que el cliente muestre el festejo.
 
-Todo (intento, respuestas y progreso) se guarda en un solo `SaveChanges`, o sea en una sola transacción: o se guarda todo o no se guarda nada.
+Todo (intento, respuestas, progreso, XP y nivel) se guarda en una sola transacción: o se guarda todo o no se guarda nada. Si llegan dos quizzes del mismo usuario a la vez, el segundo espera a que termine el primero, así la XP nunca se suma dos veces.
 
 **Respuestas**
 
@@ -235,7 +288,7 @@ Todo (intento, respuestas y progreso) se guarda en un solo `SaveChanges`, o sea 
 | `200 OK` | Quiz corregido y guardado. |
 | `400 Bad Request` | Las respuestas no cumplen alguna de las reglas de arriba. |
 | `401 Unauthorized` | Falta el token, está vencido o fue modificado. |
-| `404 Not Found` | No existe una lección con ese `id`. |
+| `404 Not Found` | No existe una lección con ese `id`, o el usuario del token ya no existe. |
 
 Ahora sí, en la corrección de cada pregunta se revela `opcionCorrectaId`, para que el cliente muestre en qué se equivocó el usuario.
 
@@ -248,6 +301,10 @@ Ahora sí, en la corrección de cada pregunta se revela `opcionCorrectaId`, para
   "aprobado": true,
   "leccionCompletada": true,
   "mejorPuntaje": 80,
+  "xpGanada": 10,
+  "xpTotal": 20,
+  "nivel": 2,
+  "subioDeNivel": true,
   "preguntas": [
     { "preguntaId": 1, "opcionElegidaId": 2, "opcionCorrectaId": 2, "esCorrecta": true },
     { "preguntaId": 4, "opcionElegidaId": 14, "opcionCorrectaId": 16, "esCorrecta": false }

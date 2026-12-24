@@ -153,6 +153,15 @@ Por ahora es de solo lectura (contenido curado por nosotros), no hay relación c
 - **La validación del catálogo no toca la base** (`CatalogoSeeder.Construir`), igual que `QuizService`: por eso se prueba sin PostgreSQL, y hay una prueba que valida el `cocteles.json` real en cada CI.
 - **`ImagenUrl` es opcional** y por ahora queda en `null`. Las imágenes llegan con el frontend.
 
+## Decisiones del Sprint 4
+
+- **La XP se gana una sola vez por lección**, la primera vez que se aprueba. Si repetirla también sumara, alcanzaría con rendir la lección más fácil muchas veces para subir de nivel, y el ranking del Sprint 5 premiaría eso. Repetir sigue sirviendo para mejorar el `MejorPuntaje`.
+- **La curva de niveles es una fórmula, no una tabla.** Pasar del nivel *n* al siguiente cuesta `XpBase × n`, así que para llegar al nivel *n* hacen falta `XpBase × n × (n - 1) / 2` puntos: con `XpBase = 20`, los niveles empiezan en 20, 60, 120, 200... Los primeros llegan rápido, para enganchar, y después cuestan más. `XpBase` es 20 porque hoy hay 3 lecciones que suman 35 XP: con números más grandes nadie subiría de nivel.
+- **Cambiar la curva es cambiar un número**, `Progreso:XpBase` en `appsettings.json`. Ojo: `Usuario.Nivel` está guardado, así que cada usuario pasa al nivel de la curva nueva cuando completa su próxima lección. Para actualizarlos a todos de una vez hace falta una migración de datos.
+- **Las reglas viven en `ProgresoService`**, que no toca la base, igual que `QuizService`. El controller carga los datos y los guarda; el servicio decide. Por eso toda la lógica de XP se prueba sin PostgreSQL.
+- **Al rendir un quiz se bloquea la fila del usuario** (`SELECT ... FOR UPDATE`) hasta que termina la transacción. Sin eso, dos pedidos simultáneos podrían leer los dos "lección sin completar, 10 XP" y sumar los dos (una *condición de carrera*). Con el bloqueo, el segundo espera y lee los datos ya actualizados. Solo se frenan entre sí los pedidos del mismo usuario.
+- **La XP de las lecciones ya completadas se cargó con una migración de datos** (`CargarXpDeLeccionesCompletadas`), que no cambia ninguna tabla. Antes de este sprint completar una lección no daba XP y, como se gana una sola vez, esos usuarios la hubieran perdido.
+
 ## Decisiones pendientes / a revisar en Sprint 1
 
 - [x] ¿`TipoPregunta` es un enum en C# o una tabla separada? → Por simplicidad, arrancamos con enum.
