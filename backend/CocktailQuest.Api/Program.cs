@@ -84,6 +84,11 @@ builder.Services.AddOptions<ProgresoSettings>()
     .ValidateOnStart();
 builder.Services.AddSingleton<IProgresoService, ProgresoService>();
 
+// ---------- Salud ----------
+// GET /health responde "Healthy" si la API está viva. A propósito no consulta la base:
+// si lo hiciera, cada chequeo despertaría a Neon y gastaría sus horas gratis.
+builder.Services.AddHealthChecks();
+
 // ---------- Controllers ----------
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
@@ -147,5 +152,6 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapHealthChecks("/health");
 
 app.Run();
