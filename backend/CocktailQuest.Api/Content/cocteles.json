@@ -1,0 +1,278 @@
+{
+  "categorias": [
+    "Aromáticos",
+    "Sours",
+    "Largos y refrescantes",
+    "Modernos"
+  ],
+  "cocteles": [
+    {
+      "nombre": "Negroni",
+      "categoria": "Aromáticos",
+      "dificultad": "Facil",
+      "metodo": "Refrescado",
+      "vaso": "OldFashioned",
+      "instrucciones": "1. Llená el vaso mezclador con hielo.\n2. Agregá el gin, el Campari y el vermut.\n3. Revolvé con la cuchara de bar unos 20 segundos, hasta que el vaso mezclador se sienta bien frío.\n4. Colá sobre un old fashioned con hielo nuevo.\n5. Perfumá con la piel de naranja y dejala adentro.\n\nPartes iguales de los tres: es la receta más fácil de recordar de la barra.",
+      "ingredientes": [
+        {
+          "nombre": "Gin",
+          "cantidad": "30 ml"
+        },
+        {
+          "nombre": "Campari",
+          "cantidad": "30 ml"
+        },
+        {
+          "nombre": "Vermut rosso",
+          "cantidad": "30 ml"
+        },
+        {
+          "nombre": "Piel de naranja",
+          "cantidad": "1, para decorar"
+        }
+      ]
+    },
+    {
+      "nombre": "Old Fashioned",
+      "categoria": "Aromáticos",
+      "dificultad": "Media",
+      "metodo": "Directo",
+      "vaso": "OldFashioned",
+      "instrucciones": "1. Poné el terrón de azúcar en el old fashioned y mojalo con la Angostura y unas gotas de agua.\n2. Machacá hasta disolver el azúcar.\n3. Agregá hielo y el whisky.\n4. Revolvé suave hasta integrar.\n5. Perfumá con la piel de naranja y dejala adentro.",
+      "ingredientes": [
+        {
+          "nombre": "Bourbon o rye",
+          "cantidad": "45 ml"
+        },
+        {
+          "nombre": "Azúcar",
+          "cantidad": "1 terrón"
+        },
+        {
+          "nombre": "Angostura",
+          "cantidad": "2 dashes"
+        },
+        {
+          "nombre": "Agua",
+          "cantidad": "unas gotas"
+        },
+        {
+          "nombre": "Piel de naranja",
+          "cantidad": "1, para decorar"
+        }
+      ]
+    },
+    {
+      "nombre": "Daiquiri",
+      "categoria": "Sours",
+      "dificultad": "Facil",
+      "metodo": "Batido",
+      "vaso": "Coupe",
+      "instrucciones": "1. Enfriá la copa coupe con hielo o en el freezer.\n2. Poné el ron, el jugo de lima y el almíbar en la coctelera.\n3. Llenala de hielo y batí fuerte unos 10 segundos.\n4. Tirá el hielo de la copa y colá con doble colado.\n\nEs la base de los sours: destilado, cítrico y dulce. Si dominás el equilibrio del Daiquiri, el resto sale.",
+      "ingredientes": [
+        {
+          "nombre": "Ron blanco",
+          "cantidad": "60 ml"
+        },
+        {
+          "nombre": "Jugo de lima",
+          "cantidad": "20 ml"
+        },
+        {
+          "nombre": "Almíbar simple",
+          "cantidad": "15 ml"
+        }
+      ]
+    },
+    {
+      "nombre": "Margarita",
+      "categoria": "Sours",
+      "dificultad": "Media",
+      "metodo": "Batido",
+      "vaso": "Coupe",
+      "instrucciones": "1. Pasá un gajo de lima por la mitad del borde de la copa y apoyala en sal.\n2. Poné el tequila, el triple sec y el jugo de lima en la coctelera.\n3. Llenala de hielo y batí unos 10 segundos.\n4. Colá en la copa sin tocar el borde con sal.",
+      "ingredientes": [
+        {
+          "nombre": "Tequila blanco",
+          "cantidad": "50 ml"
+        },
+        {
+          "nombre": "Triple sec",
+          "cantidad": "20 ml"
+        },
+        {
+          "nombre": "Jugo de lima",
+          "cantidad": "15 ml"
+        },
+        {
+          "nombre": "Sal",
+          "cantidad": "para el borde"
+        }
+      ]
+    },
+    {
+      "nombre": "Whiskey Sour",
+      "categoria": "Sours",
+      "dificultad": "Media",
+      "metodo": "Batido",
+      "vaso": "OldFashioned",
+      "instrucciones": "1. Poné el bourbon, el jugo de limón, el almíbar y la clara en la coctelera.\n2. Si usás clara, batí primero sin hielo unos 10 segundos (dry shake) para armar la espuma.\n3. Agregá hielo y batí de nuevo unos 10 segundos.\n4. Colá sobre un old fashioned con hielo.\n5. Decorá la espuma con unas gotas de Angostura.",
+      "ingredientes": [
+        {
+          "nombre": "Bourbon",
+          "cantidad": "45 ml"
+        },
+        {
+          "nombre": "Jugo de limón",
+          "cantidad": "25 ml"
+        },
+        {
+          "nombre": "Almíbar simple",
+          "cantidad": "20 ml"
+        },
+        {
+          "nombre": "Clara de huevo",
+          "cantidad": "20 ml (opcional)"
+        },
+        {
+          "nombre": "Angostura",
+          "cantidad": "unas gotas, para decorar"
+        }
+      ]
+    },
+    {
+      "nombre": "Caipirinha",
+      "categoria": "Sours",
+      "dificultad": "Facil",
+      "metodo": "Directo",
+      "vaso": "OldFashioned",
+      "instrucciones": "1. Poné los gajos de lima y el azúcar en el old fashioned.\n2. Machacá suave para sacar el jugo, sin romper la piel blanca, que amarga.\n3. Llená el vaso con hielo picado.\n4. Agregá la cachaça y revolvé para mezclar el azúcar.",
+      "ingredientes": [
+        {
+          "nombre": "Cachaça",
+          "cantidad": "60 ml"
+        },
+        {
+          "nombre": "Lima",
+          "cantidad": "1/2, en gajos"
+        },
+        {
+          "nombre": "Azúcar",
+          "cantidad": "2 cucharaditas"
+        }
+      ]
+    },
+    {
+      "nombre": "Mojito",
+      "categoria": "Largos y refrescantes",
+      "dificultad": "Media",
+      "metodo": "Directo",
+      "vaso": "Highball",
+      "instrucciones": "1. Poné la menta, el azúcar y el jugo de lima en el highball.\n2. Machacá suave: la idea es soltar el aroma de la menta, no triturarla.\n3. Agregá el ron y llená de hielo.\n4. Completá con soda y revolvé de abajo hacia arriba.\n5. Decorá con una rama de menta.",
+      "ingredientes": [
+        {
+          "nombre": "Ron blanco",
+          "cantidad": "45 ml"
+        },
+        {
+          "nombre": "Jugo de lima",
+          "cantidad": "20 ml"
+        },
+        {
+          "nombre": "Menta",
+          "cantidad": "6 hojas"
+        },
+        {
+          "nombre": "Azúcar",
+          "cantidad": "2 cucharaditas"
+        },
+        {
+          "nombre": "Soda",
+          "cantidad": "para completar"
+        }
+      ]
+    },
+    {
+      "nombre": "Cuba Libre",
+      "categoria": "Largos y refrescantes",
+      "dificultad": "Facil",
+      "metodo": "Directo",
+      "vaso": "Highball",
+      "instrucciones": "1. Llená el highball con hielo.\n2. Agregá el ron y el jugo de lima.\n3. Completá con la cola.\n4. Revolvé suave y decorá con el gajo de lima.",
+      "ingredientes": [
+        {
+          "nombre": "Ron",
+          "cantidad": "50 ml"
+        },
+        {
+          "nombre": "Cola",
+          "cantidad": "120 ml"
+        },
+        {
+          "nombre": "Jugo de lima",
+          "cantidad": "10 ml"
+        },
+        {
+          "nombre": "Gajo de lima",
+          "cantidad": "1, para decorar"
+        }
+      ]
+    },
+    {
+      "nombre": "Aperol Spritz",
+      "categoria": "Largos y refrescantes",
+      "dificultad": "Facil",
+      "metodo": "Directo",
+      "vaso": "CopaDeVino",
+      "instrucciones": "1. Llená la copa de vino con hielo.\n2. Agregá primero el prosecco, después el Aperol y por último la soda.\n3. Revolvé apenas, para no perder las burbujas.\n4. Decorá con la rodaja de naranja.\n\nLa proporción para recordar es 3, 2, 1: prosecco, Aperol y soda.",
+      "ingredientes": [
+        {
+          "nombre": "Prosecco",
+          "cantidad": "90 ml"
+        },
+        {
+          "nombre": "Aperol",
+          "cantidad": "60 ml"
+        },
+        {
+          "nombre": "Soda",
+          "cantidad": "30 ml"
+        },
+        {
+          "nombre": "Rodaja de naranja",
+          "cantidad": "1, para decorar"
+        }
+      ]
+    },
+    {
+      "nombre": "Espresso Martini",
+      "categoria": "Modernos",
+      "dificultad": "Media",
+      "metodo": "Batido",
+      "vaso": "Martini",
+      "instrucciones": "1. Enfriá la copa martini.\n2. Poné el vodka, el espresso, el licor de café y el almíbar en la coctelera.\n3. Llenala de hielo y batí muy fuerte unos 15 segundos: así se arma la espuma.\n4. Colá con doble colado en la copa.\n5. Decorá con los tres granos de café sobre la espuma.",
+      "ingredientes": [
+        {
+          "nombre": "Vodka",
+          "cantidad": "50 ml"
+        },
+        {
+          "nombre": "Café espresso recién hecho",
+          "cantidad": "30 ml"
+        },
+        {
+          "nombre": "Licor de café",
+          "cantidad": "20 ml"
+        },
+        {
+          "nombre": "Almíbar simple",
+          "cantidad": "10 ml"
+        },
+        {
+          "nombre": "Granos de café",
+          "cantidad": "3, para decorar"
+        }
+      ]
+    }
+  ]
+}
