@@ -3,9 +3,9 @@ name: Backend CI
 on:
   push:
     branches: [main]
-    paths: ["backend/**", ".github/scripts/**", ".github/workflows/**"]
+    paths: ["backend/**", "infra/**", ".github/scripts/**", ".github/workflows/**"]
   pull_request:
-    paths: ["backend/**", ".github/scripts/**", ".github/workflows/**"]
+    paths: ["backend/**", "infra/**", ".github/scripts/**", ".github/workflows/**"]
   # Permite que deploy.yml corra estas mismas pruebas antes de publicar.
   workflow_call:
 
@@ -97,3 +97,19 @@ jobs:
       - name: Mostrar el registro de la API
         if: always()
         run: docker logs api
+
+  # Revisa que el archivo que describe la infraestructura esté bien escrito. No entra a Azure.
+  infraestructura:
+    runs-on: ubuntu-latest
+    env:
+      IMAGEN: "ghcr.io/ejemplo/ejemplo:ci"
+      SUFIJO_REVISION: "ci"
+      NEON_CONNECTION_STRING: "Host=ci"
+      JWT_KEY: "ci"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compilar los archivos de Bicep
+        run: |
+          az bicep build --file infra/api.bicep --stdout > /dev/null
+          az bicep build-params --file infra/api.bicepparam --stdout > /dev/null

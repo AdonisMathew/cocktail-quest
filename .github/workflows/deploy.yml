@@ -1,0 +1,154 @@
+name: Deploy
+
+# Publica la API en Azure. La guía para prepararlo está en docs/deploy.md.
+#
+# Está APAGADO hasta que exista la variable del repositorio DEPLOY_ACTIVO con el valor "true".
+# Mientras tanto, mergear a main no publica nada. A mano (Actions → Deploy → Run workflow)
+# corre las pruebas y arma la imagen, pero no toca Azure ni la base.
+
+on:
+  push:
+    branches: [main]
+    paths: ["backend/**", "infra/**", ".github/workflows/deploy.yml"]
+  workflow_dispatch:
+
+# Un deploy a la vez: el segundo espera a que termine el primero.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  REPOSITORIO_IMAGEN: ghcr.io/adonismathew/cocktailquest-api
+  GRUPO: cocktailquest
+  APP: cocktailquest-api
+
+jobs:
+  # 1. Las mismas pruebas que corren en cada Pull Request.
+  pruebas:
+    if: github.ref == 'refs/heads/main' && (vars.DEPLOY_ACTIVO == 'true' || github.event_name == 'workflow_dispatch')
+    uses: ./.github/workflows/backend-ci.yml
+
+  # 2. Armar la imagen y guardarla en GitHub (GHCR), con el commit como etiqueta.
+  imagen:
+    needs: pruebas
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Armar y subir la imagen
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GITHUB_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker build \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --tag "$REPOSITORIO_IMAGEN:$GITHUB_SHA" backend
+          docker push "$REPOSITORIO_IMAGEN:$GITHUB_SHA"
+
+  # 3. Actualizar la base y publicar. Solo con DEPLOY_ACTIVO en "true".
+  publicar:
+    needs: imagen
+    if: vars.DEPLOY_ACTIVO == 'true'
+    runs-on: ubuntu-latest
+    # Las claves viven en este entorno: solo este job, desde main, puede leerlas.
+    environment:
+      name: produccion
+      url: ${{ steps.azure.outputs.url }}
+    permissions:
+      contents: read
+      # Permite pedirle a GitHub un pase temporal para entrar a Azure (OIDC), sin contraseñas guardadas.
+      id-token: write
+    env:
+      SUFIJO_REVISION: r${{ github.run_number }}-${{ github.run_attempt }}
+      NEON_CONNECTION_STRING: ${{ secrets.NEON_CONNECTION_STRING }}
+      JWT_KEY: ${{ secrets.JWT_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Revisar que esté todo configurado
+        env:
+          AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+          AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+        run: |
+          faltan=()
+          for nombre in AZURE_CLIENT_ID AZURE_TENANT_ID AZURE_SUBSCRIPTION_ID NEON_CONNECTION_STRING JWT_KEY; do
+            [[ -n "${!nombre}" ]] || faltan+=("$nombre")
+          done
+          if (( ${#faltan[@]} )); then
+            echo "::error::Falta configurar: ${faltan[*]}. Ver docs/deploy.md, paso 4."
+            exit 1
+          fi
+          if (( ${#JWT_KEY} < 32 )); then
+            echo "::error::JWT_KEY tiene que tener al menos 32 caracteres."
+            exit 1
+          fi
+
+      - name: Revisar que la imagen sea pública
+        # Azure la descarga sin usuario ni contraseña, igual que acá.
+        run: |
+          IMAGEN="$REPOSITORIO_IMAGEN:$GITHUB_SHA"
+          if ! docker pull --quiet "$IMAGEN"; then
+            echo "::error::La imagen no es pública todavía. Ver docs/deploy.md, paso 5."
+            exit 1
+          fi
+          echo "IMAGEN=$IMAGEN" >> "$GITHUB_ENV"
+
+      - name: Entrar a Azure
+        uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Actualizar la base en Neon
+        # Va antes de publicar: la API nueva tiene que encontrar sus tablas listas.
+        env:
+          ConnectionStrings__DefaultConnection: ${{ secrets.NEON_CONNECTION_STRING }}
+          Jwt__Key: ${{ secrets.JWT_KEY }}
+        run: docker run --rm -e ConnectionStrings__DefaultConnection -e Jwt__Key "$IMAGEN" migrar
+
+      - name: Publicar en Azure
+        id: azure
+        run: |
+          url="$(az deployment group create \
+            --resource-group "$GRUPO" \
+            --name "deploy-$SUFIJO_REVISION" \
+            --parameters infra/api.bicepparam \
+            --query properties.outputs.url.value --output tsv)"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Esperar a que la versión nueva esté lista
+        run: |
+          esperada="$APP--$SUFIJO_REVISION"
+          for intento in {1..30}; do
+            lista="$(az resource show --resource-group "$GRUPO" --name "$APP" \
+              --resource-type Microsoft.App/containerApps --api-version 2025-07-01 \
+              --query properties.latestReadyRevisionName --output tsv)"
+            [[ "$lista" == "$esperada" ]] && { echo "Lista: $lista"; exit 0; }
+            echo "Intento $intento: la versión lista es '${lista:-ninguna}', falta $esperada"
+            sleep 10
+          done
+          echo "::error::La versión nueva no arrancó. Mirá el registro en el portal: $APP → Log stream."
+          exit 1
+
+      - name: Probar la API publicada
+        env:
+          URL: ${{ steps.azure.outputs.url }}
+        run: |
+          curl -sSf --retry 12 --retry-delay 5 --retry-all-errors --max-time 60 "$URL/health"
+          echo
+          # Un login que no existe tiene que dar 401: para contestar eso, la API consultó la base.
+          codigo="$(curl -sS --max-time 60 -o /dev/null -w '%{http_code}' "$URL/api/auth/login" \
+            -H "Content-Type: application/json" -d '{"email":"nadie@example.com","password":"no-existe-123"}')"
+          if [[ "$codigo" != 401 ]]; then
+            echo "::error::La API responde pero no llega a la base (el login devolvió $codigo)."
+            exit 1
+          fi
+          echo "🍸 La API está publicada en $URL" | tee -a "$GITHUB_STEP_SUMMARY"
