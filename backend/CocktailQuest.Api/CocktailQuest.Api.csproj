@@ -19,6 +19,9 @@
     <!-- EF Core en la misma versión que Design. Sin esto, la versión la decidía Design, que no pasa
          a otros proyectos: las pruebas recibían la 10.0.4 que pide Npgsql y no coincidía. -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.12" />
+    <!-- No lo usamos directo: lo trae JwtBearer, en una versión con una falla de seguridad
+         (GHSA-jhxf-6qff-p2jg). Pedirlo acá fuerza la corregida. Se puede sacar cuando JwtBearer la traiga. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="10.2.3" />
   </ItemGroup>

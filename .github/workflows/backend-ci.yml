@@ -59,12 +59,12 @@ jobs:
           POSTGRES_DB: cocktailquest
         ports: ["5432:5432"]
         options: >-
-          --health-cmd "pg_isready -d cocktailquest"
+          --health-cmd "pg_isready -U postgres -d cocktailquest"
           --health-interval 2s
           --health-timeout 5s
           --health-retries 20
     env:
-      ConnectionStrings__DefaultConnection: "Host=localhost;Database=cocktailquest;Username=postgres;Password=ci"
+      ConnectionStrings__DefaultConnection: "Host=localhost;Database=cocktailquest;Username=postgres;Password=ci;Maximum Pool Size=10;Connection Idle Lifetime=60;GSS Encryption Mode=Disable"
       Jwt__Key: "clave-de-ci-solo-para-probar-0123456789"
 
     steps:
