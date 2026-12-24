@@ -14,6 +14,8 @@ public class CocktailConfiguration : IEntityTypeConfiguration<Cocktail>
 
         // Guarda "Facil", "Media" o "Dificil" en vez de 0, 1, 2, igual que TipoPregunta.
         entity.Property(c => c.Dificultad).HasConversion<string>().HasMaxLength(20);
+        entity.Property(c => c.Metodo).HasConversion<string>().HasMaxLength(20);
+        entity.Property(c => c.Vaso).HasConversion<string>().HasMaxLength(20);
 
         // No puede haber dos cócteles con el mismo nombre en el catálogo.
         entity.HasIndex(c => c.Nombre).IsUnique();

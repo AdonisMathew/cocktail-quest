@@ -34,6 +34,8 @@ namespace CocktailQuest.Api.Migrations
                     Nombre = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
                     Instrucciones = table.Column<string>(type: "text", nullable: false),
                     Dificultad = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
+                    Metodo = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
+                    Vaso = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
                     ImagenUrl = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true)
                 },
                 constraints: table =>
